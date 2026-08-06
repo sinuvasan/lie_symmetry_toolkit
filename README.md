@@ -1,0 +1,76 @@
+# Lie Symmetry Toolkit
+
+A Python package (in progress) for symmetry analysis of differential equations —
+built as a from-scratch, open-source equivalent of Mathematica's **SYM** and
+Maple's **GeM**.
+
+This is a ~6-month learning-and-building project. Every module below starts
+with a full theory lesson (definitions, intuition, a hand-worked example)
+before any code is written, anchored on **Bluman & Kumei, *Symmetries and
+Differential Equations*** (Springer, Applied Mathematical Sciences vol. 81,
+1989) — the foundational text of the field. Goal: eventually cover the range
+of problems found across the standard symmetry-analysis textbooks, not just a
+minimal Lie-point-symmetry tool.
+
+## Syllabus / build order
+
+1. One-parameter Lie groups & infinitesimal generators *(theory only)*
+2. Prolongation formula & jet space
+3. Lie point symmetries of ODEs — determining equations
+4. Solving determining equations, canonical coordinates, reduction of order
+5. Generalize to PDE systems
+6. Group classification
+7. Group-invariant (similarity) solutions & reduction of PDEs
+8. Lie algebra structure — commutator table
+9. Optimal system of subalgebras
+10. Noether's theorem — variational symmetries & conservation laws
+11. General conservation laws — multiplier method / self-adjointness
+12. Potential symmetries
+13. Contact & higher-order (generalized/Lie-Bäcklund) symmetries
+14. Nonclassical (conditional) symmetries
+15. Discrete symmetries & a note on approximate symmetries
+16. Packaging, docs, and a comprehensive worked-example validation library
+
+## Project layout
+
+```
+lie_symmetry_toolkit/
+├── venv/            # isolated Python environment — DO NOT edit by hand
+├── liesym/          # the actual package source code (grows phase by phase)
+├── notebooks/        # Jupyter notebooks — this is where you'll do your work
+├── examples/         # worked textbook examples used to validate the code
+├── tests/            # automated checks that the math is correct
+└── README.md
+```
+
+## How to open your workspace (do this every time)
+
+Open the Terminal app and run:
+
+```bash
+cd /Users/sinuvasanrangasamy/Claude/lie_symmetry_toolkit
+venv/bin/jupyter notebook
+```
+
+This opens a browser tab with a file list. Click into `notebooks/` and open
+any notebook. Inside, make sure the kernel (top-right corner) says
+**"Lie Symmetry Toolkit"** — that's the one with SymPy installed.
+
+To stop the server when you're done, go back to the Terminal window and press
+`Control + C` (then press `y` and Enter if it asks for confirmation).
+
+## Status
+
+- **Phase 0 (environment setup): done.** `notebooks/00_getting_started.ipynb`
+  runs end-to-end and confirms SymPy, Jupyter, NumPy, and Matplotlib are all
+  working correctly.
+- **Module 1 (Lie groups & infinitesimal generators): done.**
+- **Module 2 (prolongation & jet space): done.** `liesym/prolongation.py`
+  implements the prolongation recursion; `notebooks/01_prolongation.ipynb`
+  checks it against three hand-worked examples and confirms $y''=0$ is
+  rotation-invariant.
+- **Module 3 (ODE determining equations): done.**
+  `liesym/determining_equations.py` automatically derives the determining
+  equations for a given ODE; `notebooks/02_determining_equations.ipynb`
+  checks it against $y'=y$, $y''=0$, and the harmonic oscillator.
+- Module 4 (solving determining equations, reduction of order) not started yet.
