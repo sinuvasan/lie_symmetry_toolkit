@@ -51,7 +51,7 @@ lie_symmetry_toolkit/
 git clone https://github.com/sinuvasan/lie_symmetry_toolkit.git
 cd lie_symmetry_toolkit
 python3 -m venv venv
-venv/bin/pip install sympy numpy matplotlib jupyter ipykernel
+venv/bin/pip install sympy numpy matplotlib jupyter ipykernel pytest
 venv/bin/python -m ipykernel install --user --name lie-symmetry-toolkit --display-name "Lie Symmetry Toolkit"
 ```
 
@@ -96,4 +96,23 @@ To stop the server when you're done, go back to the Terminal window and press
   `liesym/determining_equations.py` automatically derives the determining
   equations for a given ODE; `notebooks/02_determining_equations.ipynb`
   checks it against $y'=y$, $y''=0$, and the harmonic oscillator.
-- Module 4 (solving determining equations, reduction of order) not started yet.
+- **Module 4 (solving determining equations, canonical coordinates,
+  reduction of order): done.** `liesym/solve_determining.py` solves the
+  determining equations (integrate / split / eliminate / dsolve) and returns
+  a basis of symmetry generators; `liesym/canonical.py` finds canonical
+  coordinates, reduces the order of an ODE by one, and solves first-order
+  ODEs by quadrature. `notebooks/03_solving_and_reduction.ipynb` works
+  through the theory and examples ($y''=0$: 8 symmetries, $y'''=0$: 7,
+  Ermakov–Pinney, Blasius, …). Known limitation: variable-coefficient linear
+  ODEs such as Airy's $y''=xy$ leave an unsolved ODE for `dsolve`.
+- Module 5 (PDE systems) not started yet.
+
+## Running the tests
+
+`tests/` checks the code against known results (symmetry-algebra
+dimensions from the literature, each generator verified independently via
+the Module 2 prolongation code):
+
+```bash
+venv/bin/python -m pytest
+```
