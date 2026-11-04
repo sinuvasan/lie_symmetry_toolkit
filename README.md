@@ -43,13 +43,36 @@ lie_symmetry_toolkit/
 └── README.md
 ```
 
-## How to open your workspace (do this every time)
+## Setting up on a new Mac (once per machine)
 
-Open the Terminal app and run:
+`venv/` is not stored in git, so each computer builds its own. After cloning:
 
 ```bash
-cd /Users/sinuvasanrangasamy/Claude/lie_symmetry_toolkit
+git clone https://github.com/sinuvasan/lie_symmetry_toolkit.git
+cd lie_symmetry_toolkit
+python3 -m venv venv
+venv/bin/pip install sympy numpy matplotlib jupyter ipykernel
+venv/bin/python -m ipykernel install --user --name lie-symmetry-toolkit --display-name "Lie Symmetry Toolkit"
+```
+
+## How to open your workspace (do this every time)
+
+Open the Terminal app, go to the folder where you cloned the project
+(e.g. `~/Documents/GitHub/lie_symmetry_toolkit`), get the latest changes, and
+start Jupyter:
+
+```bash
+cd ~/Documents/GitHub/lie_symmetry_toolkit
+git pull
 venv/bin/jupyter notebook
+```
+
+When you finish a session, save your work to GitHub so the other Mac can get it:
+
+```bash
+git add .
+git commit -m "describe what you did"
+git push
 ```
 
 This opens a browser tab with a file list. Click into `notebooks/` and open
