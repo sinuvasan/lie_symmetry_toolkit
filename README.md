@@ -105,7 +105,17 @@ To stop the server when you're done, go back to the Terminal window and press
   through the theory and examples ($y''=0$: 8 symmetries, $y'''=0$: 7,
   Ermakov–Pinney, Blasius, …). Known limitation: variable-coefficient linear
   ODEs such as Airy's $y''=xy$ leave an unsolved ODE for `dsolve`.
-- Module 5 (PDE systems) not started yet.
+- **Module 5 (PDEs and systems): done.** `liesym/pde.py` handles any
+  number of independent and dependent variables: multi-index jet space,
+  total derivatives $D_i$, the prolongation formula, reduction to
+  parametric derivatives on the solution manifold, and the determining
+  equations, solved with the Module 4 solver (now also handling mixed
+  derivatives such as $F_{xt}=0$). `notebooks/04_pde_symmetries.ipynb`:
+  heat equation (6 symmetries + superposition), Burgers (5), KdV (4),
+  mKdV (3), and the nonlinear Schrödinger system (5). Known limitation:
+  infinite-dimensional algebras such as the wave equation's are found in
+  structure, but their constraint equations are left unsolved.
+- Module 6 (group classification) not started yet.
 
 ## Running the tests
 

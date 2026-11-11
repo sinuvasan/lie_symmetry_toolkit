@@ -294,6 +294,33 @@ class _System:
                 return True
         return False
 
+    def rule_mixed(self):
+        """
+        A single-term equation with a *mixed* derivative, e.g. F_xt = 0 or
+        F_xxy = 0. Its general solution is a sum of pieces, one per variable
+        v in the derivative, each "missing" that variable:
+
+            d^a/dv^a d^b/dw^b F = 0   ==>
+            F = sum_{j<a} v^j G_j(args without v) + sum_{j<b} w^j H_j(args without w)
+
+        (e.g. F_xt = 0 gives F = G(t, ...) + H(x, ...)).
+        """
+        for e in self.eqs:
+            parts = self.linear_parts(e)
+            if parts is None or len(parts) != 1:
+                continue
+            (obj,) = parts
+            if not isinstance(obj, sp.Derivative) or len(obj.variable_count) < 2:
+                continue
+            F = obj.expr
+            new = sp.Integer(0)
+            for v, k in obj.variable_count:
+                others = tuple(a for a in F.args if a != v)
+                new += sum(v**j * self.new_function(others) for j in range(k))
+            self.substitute(F, new)
+            return True
+        return False
+
     def rule_algebraic(self):
         """
         An unknown function that appears in an equation only undifferentiated
@@ -361,7 +388,8 @@ class _System:
 
     def run(self, max_steps=500, verbose=False):
         rules = [self.rule_split, self.rule_constants, self.rule_sample,
-                 self.rule_integrate, self.rule_algebraic, self.rule_dsolve]
+                 self.rule_integrate, self.rule_mixed, self.rule_algebraic,
+                 self.rule_dsolve]
         for _ in range(max_steps):
             self.clean()
             if not self.eqs:
