@@ -1,0 +1,63 @@
+\chapter{Preface}
+
+This book is the written half of a two-part project. The other half is
+\code{liesym}, a Python package for the symmetry analysis of differential
+equations, built from scratch on top of SymPy as an open-source counterpart to
+Mathematica's \textsc{SYM}/\textsc{MathLie} and Maple's \textsc{GeM}.
+
+The rule of the project is \emph{theory first}: every module begins with a
+lesson --- definitions, intuition and a calculation done entirely by hand ---
+and only then is the same calculation turned into code. The code is then
+checked against the hand calculation, and against results from the
+literature. This book collects those lessons. Each chapter corresponds to one
+module of the syllabus and to one Jupyter notebook in \code{notebooks/}:
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Chapter & Topic & Code & Notebook \\
+\midrule
+1 & One-parameter Lie groups, generators & --- & --- \\
+2 & Prolongation, jet space & \code{prolongation.py} & \code{01} \\
+3 & Determining equations (ODEs) & \code{determining\_equations.py} & \code{02} \\
+4 & Solving them; canonical coordinates; & \code{solve\_determining.py}, & \code{03} \\
+  & reduction of order & \code{canonical.py} & \\
+5 & PDEs and systems of PDEs & \code{pde.py} & \code{04} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The main reference throughout is Bluman and Kumei~\cite{BlumanKumei1989}, the
+foundational text of the field; Olver~\cite{Olver1986} is used for the
+multi-index formalism of PDEs, Hydon~\cite{Hydon2000} for gentle worked
+examples, and the CRC Handbook~\cite{Ibragimov1994} as a catalogue of known
+results to test the code against.
+
+\section*{The syllabus}
+
+The full plan has sixteen modules; this edition covers the first five.
+\begin{enumerate}
+\item One-parameter Lie groups and infinitesimal generators.
+\item Prolongation formula and jet space.
+\item Lie point symmetries of ODEs --- determining equations.
+\item Solving determining equations, canonical coordinates, reduction of order.
+\item Generalisation to PDE systems.
+\item Group classification.
+\item Group-invariant (similarity) solutions and reduction of PDEs.
+\item Lie algebra structure --- the commutator table.
+\item Optimal systems of subalgebras.
+\item Noether's theorem --- variational symmetries and conservation laws.
+\item General conservation laws --- multipliers and self-adjointness.
+\item Potential symmetries.
+\item Contact and higher-order (generalised) symmetries.
+\item Nonclassical (conditional) symmetries.
+\item Discrete symmetries; a note on approximate symmetries.
+\item Packaging, documentation and a validation library of worked examples.
+\end{enumerate}
+
+\section*{Building this book}
+
+From the \code{lie\_symmetry\_book/} folder run \code{latexmk main.tex}; the
+PDF appears in \code{build/main.pdf}. Appendix~\ref{app:source} reads the
+current source files of the package directly, so the printed code is always
+the code in the repository.

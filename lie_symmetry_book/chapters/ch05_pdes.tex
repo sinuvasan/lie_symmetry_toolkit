@@ -1,0 +1,163 @@
+\chapter{PDEs and systems of PDEs}
+\label{ch:pdes}
+
+Everything so far had one independent variable $x$ and one dependent
+variable $y$. For partial differential equations there are several of each:
+$u(x,t)$ for the heat equation, $u(x,t), v(x,t)$ for a system. The method is
+unchanged --- prolong, impose invariance on the solution manifold, split,
+solve --- only the bookkeeping grows.
+Reference: \cite[§2.3--2.4]{Olver1986}, \cite[ch.~4]{BlumanKumei1989}.
+Code: \code{liesym/pde.py}; notebook \code{04}.
+
+\section{Multi-indices and total derivatives}
+
+Take independent variables $x^1,\dots,x^p$ and dependent variables
+$u^1,\dots,u^q$. A partial derivative of $u^a$ is labelled by a
+\emph{multi-index} $J = (j_1,\dots,j_p)$ recording how many times we
+differentiate with respect to each variable. With $(x,t)$:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+symbol & meaning & $J$ \\
+\midrule
+$u_x$ & $\partial u/\partial x$ & $(1,0)$ \\
+$u_t$ & $\partial u/\partial t$ & $(0,1)$ \\
+$u_{xx}$ & $\partial^2u/\partial x^2$ & $(2,0)$ \\
+$u_{xt}$ & $\partial^2u/\partial x\partial t$ & $(1,1)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each is an independent jet-space coordinate. There is one total derivative
+per independent variable,
+\[
+  D_i = \pd{}{x^i} + \sum_a u^a_i\pd{}{u^a} + \sum_{a,J} u^a_{J+i}\pd{}{u^a_J},
+\]
+e.g.\ $D_x(u\,u_t) = u_xu_t + u\,u_{xt}$.
+
+\section{The prolongation formula}
+
+For $\X = \sum_i\xi^i(x,u)\,\partial_{x^i} + \sum_a\phi^a(x,u)\,\partial_{u^a}$
+the coefficient of $\partial/\partial u^a_J$ in $\pr\X$ is built one
+derivative at a time:
+\begin{equation}\label{eq:pde-prolongation}
+  \phi^a_{J+i} = D_i\big(\phi^a_J\big) - \sum_j u^a_{J+j}\,D_i\big(\xi^j\big),
+  \qquad \phi^a_{()} = \phi^a .
+\end{equation}
+With $p=1$ this is exactly \eqref{eq:prolongation}.
+
+\begin{example}
+With $(x,t,u)$ and $\X = \xi\partial_x + \tau\partial_t + \phi\partial_u$:
+\[
+  \phi^x = D_x\phi - u_xD_x\xi - u_tD_x\tau
+         = \phi_x + (\phi_u - \xi_x)\,u_x - \tau_x u_t - \xi_u u_x^2 - \tau_u u_xu_t .
+\]
+For the scaling $x\partial_x + 2t\partial_t$ ($\phi = 0$) this gives
+$\phi^x = -u_x$, $\phi^t = -2u_t$, $\phi^{xx} = -2u_{xx}$: under
+$x\to\lambda x$, $t\to\lambda^2t$ the derivatives $u_x, u_t, u_{xx}$ scale like
+$\lambda^{-1}, \lambda^{-2}, \lambda^{-2}$, as they must.
+\end{example}
+
+\section{Principal and parametric derivatives}
+
+For ODEs we wrote $y_n=\omega$ and substituted. A PDE is written solved for
+one derivative, e.g.\ $u_t = u_{xx}$. But the prolonged generator also
+contains derivatives \emph{of} $u_t$, and on solutions they are not free
+either:
+\[
+  u_{xt} = D_x(u_{xx}) = u_{xxx}, \qquad u_{tt} = D_t(u_{xx}) = u_{xxxx}.
+\]
+Derivatives of a leading derivative are \emph{principal}; all others are
+\emph{parametric} --- the genuinely free coordinates on the solution
+manifold. Every principal derivative is replaced before splitting.
+Treating $u_{xt}$ as free would produce too many equations and could lose
+symmetries.
+
+The leading derivatives must be chosen so that no right-hand side contains
+a principal derivative; for evolution equations, solve for the
+$t$-derivative.
+
+\section{The heat equation}
+
+The invariance condition is $\phi^t - \phi^{xx} = 0$ whenever $u_t = u_{xx}$.
+After reduction and splitting, the determining equations are
+(\cite[Example~2.41]{Olver1986})
+\[
+  \tau_x = \tau_u = \xi_u = \phi_{uu} = 0,\qquad \tau_t = 2\xi_x,\qquad
+  \xi_t = \xi_{xx} - 2\phi_{xu},\qquad \phi_t = \phi_{xx}.
+\]
+Solving: $\tau=\tau(t)$, $\xi = \tfrac12\tau'(t)\,x + \sigma(t)$; then
+$\phi_{xu} = \tfrac12(\xi_{xx}-\xi_t)$ makes $\phi$ linear in $u$ with an $x^2$
+term; splitting $\phi_t = \phi_{xx}$ in powers of $x$ forces $\tau'''=0$. Hence
+\[
+  \tau = c_1 + 2c_4t + 4c_6t^2,\quad \xi = c_2 + c_4x + 2c_5t + 4c_6xt,\quad
+  \phi = (c_3 - c_5x - 2c_6t - c_6x^2)\,u + \alpha(x,t),
+\]
+with $\alpha$ \emph{any solution of the heat equation}. The six finite generators
+are
+\[
+  \partial_x,\quad \partial_t,\quad u\partial_u,\quad x\partial_x + 2t\partial_t,\quad
+  t\partial_x - \tfrac12xu\,\partial_u,\quad
+  xt\,\partial_x + t^2\partial_t - \tfrac14(x^2+2t)\,u\,\partial_u ,
+\]
+plus the infinite-dimensional family $\alpha(x,t)\,\partial_u$: the
+superposition principle seen as a symmetry. Every linear PDE has such a part.
+
+\section{In the code}
+
+\begin{lstlisting}
+from liesym.pde import PDESystem
+x, t, u = sp.symbols('x t u')
+S = PDESystem([x, t], [u])
+j = S.jet                                   # j.d(u, x, x) is u_xx
+S.set_equations({j.d(u, t): j.d(u, x, x)})  # u_t = u_xx
+basis, infinite = S.symmetries()
+for g in basis:
+    print(S.format_generator(g), S.is_symmetry(g))
+\end{lstlisting}
+
+\code{symmetries()} returns the finite basis and, if present, the
+infinite-dimensional part together with the equations its arbitrary
+functions must satisfy (here $f_t - f_{xx} = 0$).
+
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+PDE & symmetries found \\
+\midrule
+heat $u_t = u_{xx}$ & 6 $+\ \infty$ \\
+Burgers $u_t = u_{xx} + uu_x$ & 5 \\
+KdV $u_t + uu_x + u_{xxx} = 0$ & 4 \\
+modified KdV $u_t + u^2u_x + u_{xxx} = 0$ & 3 \\
+NLS $i\psi_t + \psi_{xx} + |\psi|^2\psi = 0$ (as a real system) & 5 \\
+$y''=0$ run through the PDE code & 8 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For the nonlinear Schrödinger equation, $\psi = u + iv$ gives the system
+$u_t = -v_{xx} - (u^2+v^2)v$, $v_t = u_{xx} + (u^2+v^2)u$, and the five
+symmetries are the translations, the scaling
+$x\partial_x + 2t\partial_t - u\partial_u - v\partial_v$, the Galilean boost
+$t\partial_x - \tfrac{x}{2}(v\partial_u - u\partial_v)$ and the phase rotation
+$v\partial_u - u\partial_v$ (that is, $\psi\mapsto e^{i\theta}\psi$).
+
+\paragraph{Limits.} The wave equation $u_{tt} = u_{xx}$ has an
+infinite-dimensional conformal symmetry algebra: $\xi,\tau$ built from
+arbitrary functions of $x\pm t$. The solver finds this structure but leaves
+the coupled constraints $\xi_x = \tau_t$, $\xi_t = \tau_x$ unsolved (they are a
+wave equation themselves) and reports them.
+
+\section{Looking ahead}
+
+Chapter~6 (group classification) will take equations with an arbitrary
+function, such as $u_t = (K(u)\,u_x)_x$, and ask for which $K$ extra
+symmetries appear; Chapter~7 will use the symmetries found here to reduce
+PDEs to ODEs and construct similarity solutions --- for instance the
+fundamental solution $t^{-1/2}e^{-x^2/4t}$ of the heat equation from its
+projective symmetry.
+
+\begin{exercise}
+Find the symmetries of the potential Burgers equation $u_t = u_{xx} + u_x^2$
+with \code{PDESystem}. Compare with the heat equation; can you explain the
+relation through $w = e^u$?
+\end{exercise}

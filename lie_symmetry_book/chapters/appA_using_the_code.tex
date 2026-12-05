@@ -1,0 +1,46 @@
+\chapter{Using the code}
+\label{app:code}
+
+\section{Setting up}
+
+The package lives in \code{liesym/} at the root of the
+\code{lie\_symmetry\_toolkit} repository. Each machine builds its own Python
+environment once:
+\begin{lstlisting}[language=bash]
+python3 -m venv venv
+venv/bin/pip install sympy numpy matplotlib jupyter ipykernel pytest
+venv/bin/python -m ipykernel install --user --name lie-symmetry-toolkit \
+    --display-name "Lie Symmetry Toolkit"
+\end{lstlisting}
+Then \code{venv/bin/jupyter notebook} opens the notebooks; choose the kernel
+``Lie Symmetry Toolkit''.
+
+\section{Module map}
+
+\begin{center}
+\begin{tabular}{@{}lp{0.55\textwidth}@{}}
+\toprule
+function & purpose \\
+\midrule
+\code{prolong\_ode\_generator} & $\eta^{(1)},\dots,\eta^{(n)}$ for a known generator (Ch.~\ref{ch:prolongation}) \\
+\code{determining\_equations} & determining equations of $y^{(n)} = \omega$ (Ch.~\ref{ch:determining}) \\
+\code{solve\_determining\_equations} & rule-based solver for linear determining systems (Ch.~\ref{ch:solving}) \\
+\code{lie\_point\_symmetries} & basis of point symmetries of an ODE \\
+\code{is\_symmetry} & independent check of one ODE generator \\
+\code{canonical\_coordinates} & $(r,s)$ with $\X r = 0$, $\X s = 1$ \\
+\code{reduce\_order} & order-lowering by one symmetry \\
+\code{solve\_first\_order\_by\_symmetry} & quadrature for $y' = f(x,y)$ \\
+\code{PDESystem} & jet space, prolongation, determining equations and symmetries of PDE systems (Ch.~\ref{ch:pdes}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Tests}
+
+\code{tests/} checks the code against known results: the symmetry-algebra
+dimensions in Chapters~\ref{ch:solving} and~\ref{ch:pdes}, the hand-computed
+prolongations of Chapter~\ref{ch:prolongation}, canonical coordinates and the
+reduction examples. Run them from the repository root with
+\begin{lstlisting}[language=bash]
+venv/bin/python -m pytest
+\end{lstlisting}

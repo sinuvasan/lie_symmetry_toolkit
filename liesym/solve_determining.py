@@ -1,6 +1,9 @@
 """
 Core engine, Module 4 (part 1): solving the determining equations.
 
+See Chapter 4 of the companion book (lie_symmetry_book/) for the theory
+and hand-worked examples behind this code.
+
 Module 3 (determining_equations.py) turns an ODE into a linear,
 overdetermined system of PDEs for xi(x, y) and eta(x, y). This module
 solves that system, the same way you would by hand:

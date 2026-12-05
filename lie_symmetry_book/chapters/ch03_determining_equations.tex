@@ -1,0 +1,101 @@
+\chapter{Determining equations for ODE symmetries}
+\label{ch:determining}
+
+Chapter~\ref{ch:prolongation} let us \emph{check} a given generator. Now we
+turn the question around: given an ODE, find \emph{all} generators $\X$ that
+leave it invariant. The infinitesimals $\xi(x,y), \eta(x,y)$ become unknown
+functions, and the invariance criterion becomes a system of linear PDEs for
+them --- the \emph{determining equations}.
+Reference: \cite[§3.1--3.2]{BlumanKumei1989}, \cite[ch.~2]{Hydon2000}.
+Code: \code{liesym/determining\_equations.py}; notebook \code{02}.
+
+\section{The method}
+
+Write the ODE solved for its highest derivative,
+\[
+  y_n = \omega(x, y, y_1, \dots, y_{n-1}), \qquad F = y_n - \omega .
+\]
+\begin{enumerate}
+\item Apply the invariance criterion \eqref{eq:criterion} with $\xi, \eta$ unknown:
+  \[
+    \eta^{(n)} - \xi\,\omega_x - \eta\,\omega_y - \sum_{k=1}^{n-1}\eta^{(k)}\,\omega_{y_k} = 0
+    \quad\text{on } y_n = \omega .
+  \]
+\item \emph{Eliminate} $y_n$ by substituting $y_n = \omega$.
+\item What remains must hold for \emph{all} values of the free coordinates
+  $x, y, y_1, \dots, y_{n-1}$. Since $\xi$ and $\eta$ do not depend on
+  $y_1,\dots,y_{n-1}$, and $\eta^{(k)}$ is polynomial in them, the expression
+  is (for polynomial $\omega$) a polynomial in $y_1,\dots,y_{n-1}$ whose
+  coefficients involve only $x, y$. A polynomial that vanishes identically
+  has all coefficients zero: we \emph{split} it.
+\end{enumerate}
+The coefficients are the determining equations: a \emph{linear}, usually
+\emph{overdetermined} system of PDEs for $\xi$ and $\eta$.
+
+\section{First order: \texorpdfstring{$y' = y$}{y' = y}}
+
+Here $n=1$, $\omega = y$, and there is nothing to split on:
+\[
+  \eta_x + (\eta_y - \xi_x)\,y - \xi_y\,y^2 - \eta = 0 .
+\]
+One equation for two unknown functions: the system is
+\emph{underdetermined}. Every first-order ODE has infinitely many point
+symmetries --- but finding even one in general is as hard as solving the
+ODE. This is why first-order equations are handled differently
+(§\ref{sec:quadrature}).
+
+\section{Second order: \texorpdfstring{$y''=0$}{y''=0}}
+
+With $\omega = 0$ the criterion is simply $\eta^{(2)}|_{y_2=0} = 0$:
+\[
+  \eta_{xx} + (2\eta_{xy} - \xi_{xx})\,y_1 + (\eta_{yy} - 2\xi_{xy})\,y_1^2 - \xi_{yy}\,y_1^3 = 0 .
+\]
+Splitting in powers of $y_1$:
+\[
+  \xi_{yy} = 0, \qquad \eta_{yy} - 2\xi_{xy} = 0, \qquad
+  2\eta_{xy} - \xi_{xx} = 0, \qquad \eta_{xx} = 0 .
+\]
+Four equations for two unknowns: overdetermined --- which is exactly what
+makes them solvable (Chapter~\ref{ch:solving}).
+
+\section{The harmonic oscillator \texorpdfstring{$y'' = -y$}{y'' = -y}}
+
+Now $\omega = -y$, $\omega_y = -1$, and the criterion is
+$\eta^{(2)}|_{y_2=-y} + \eta = 0$. Splitting gives
+\begin{align*}
+  y_1^3:&\quad \xi_{yy} = 0, \\
+  y_1^2:&\quad \eta_{yy} - 2\xi_{xy} = 0, \\
+  y_1^1:&\quad 2\eta_{xy} - \xi_{xx} + 3y\,\xi_y = 0, \\
+  y_1^0:&\quad \eta_{xx} - y\,\eta_y + 2y\,\xi_x + \eta = 0 .
+\end{align*}
+The top two equations are the same as for $y''=0$: they come from the
+structure of the prolongation alone. Only the lower ones see the equation.
+
+\section{In the code}
+
+\code{determining\_equations(rhs, x, y, order)} follows the three steps
+literally. One implementation detail differs from Chapter~\ref{ch:prolongation}:
+there $\xi,\eta$ were known expressions; here they are unknown SymPy
+\code{Function}s of $(x,y)$, so instead of swapping $y$ for $y(x)$ the code
+implements the total derivative \eqref{eq:Dx} directly as an operator on
+expressions in $x, y, y_1, y_2, \dots$.
+
+\begin{lstlisting}
+from liesym.determining_equations import determining_equations
+for e in determining_equations(-y, x, y, order=2):
+    print(e, '= 0')
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+-Derivative(xi(x, y), (y, 2)) = 0
+Derivative(eta(x, y), (y, 2)) - 2*Derivative(xi(x, y), x, y) = 0
+3*y*Derivative(xi(x, y), y) - Derivative(xi(x, y), (x, 2))
+    + 2*Derivative(eta(x, y), x, y) = 0
+-y*Derivative(eta(x, y), y) + 2*y*Derivative(xi(x, y), x) + eta(x, y)
+    + Derivative(eta(x, y), (x, 2)) = 0
+\end{lstlisting}
+These are the four equations above.
+
+\begin{exercise}
+Derive by hand the determining equations of $y'' = y^{-3}$ and compare with
+\code{determining\_equations(y**-3, x, y, 2)}.
+\end{exercise}

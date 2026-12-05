@@ -1,0 +1,183 @@
+\chapter{Solving the determining equations; canonical coordinates; reduction of order}
+\label{ch:solving}
+
+This chapter completes the Lie method for a single ODE: solve the
+determining equations to get the symmetries, straighten each symmetry out
+into a translation, and use that translation to lower the order of the ODE.
+Reference: \cite[§2.2--2.4, §3.2--3.3]{BlumanKumei1989}, \cite[ch.~2--4]{Hydon2000}.
+Code: \code{liesym/solve\_determining.py}, \code{liesym/canonical.py}; notebook \code{03}.
+
+\section{Solving \texorpdfstring{$y''=0$}{y''=0} by hand}
+
+From Chapter~\ref{ch:determining}:
+$\xi_{yy}=0,\ \eta_{yy}-2\xi_{xy}=0,\ 2\eta_{xy}-\xi_{xx}=0,\ \eta_{xx}=0$.
+\begin{itemize}
+\item \textbf{Integrate.} $\xi_{yy}=0$ gives $\xi = a(x) + b(x)\,y$. Then
+  $\eta_{yy} = 2\xi_{xy} = 2b'(x)$, so $\eta = b'(x)\,y^2 + c(x)\,y + d(x)$.
+\item \textbf{Split.} Substituting into $2\eta_{xy}-\xi_{xx}=0$:
+  $3b''(x)\,y + \big(2c'(x)-a''(x)\big) = 0$. This holds for every $y$ while
+  $a,b,c,d$ do not depend on $y$, so $b''=0$ and $a''=2c'$. Likewise
+  $\eta_{xx}=0$ splits into $b'''=0$, $c''=0$, $d''=0$.
+\item \textbf{Solve the ODEs.} $b = c_1+c_2x$, $c = c_3+c_4x$, $d = c_5+c_6x$,
+  $a = c_7 + c_8 x + c_4 x^2$.
+\end{itemize}
+Eight constants: the symmetry algebra of $y''=0$ is eight-dimensional --- the
+maximum for a second-order ODE ($\mathfrak{sl}(3,\mathbb R)$, the projective
+transformations of the plane). One generator per constant:
+\[
+  \partial_x,\ \partial_y,\ x\partial_y,\ y\partial_y,\ x\partial_x,\ y\partial_x,\
+  x^2\partial_x + xy\,\partial_y,\ xy\,\partial_x + y^2\partial_y .
+\]
+
+\section{The solver}
+
+\code{solve\_determining\_equations} applies the same moves repeatedly until
+no equation is left:
+\begin{enumerate}
+\item \emph{Split}: an equation polynomial in a variable $v$ none of whose
+  unknowns depend on $v$ splits into its coefficients.
+\item \emph{Constants}: equations in the arbitrary constants alone are a
+  linear system. If such an equation is non-polynomial in $x,y$ (e.g.
+  $c_1\sin x + c_2\cos x = 0$) it is evaluated at sample points, and the
+  answer is checked symbolically.
+\item \emph{Integrate}: $c\,\partial_v^kF + (\text{rest}) = 0$ with $F$ absent
+  from the rest is integrated $k$ times in $v$, introducing $k$ new arbitrary
+  functions of the remaining variables. The rest may contain derivatives of
+  other unknowns with respect to $v$, which integrate trivially.
+\item \emph{Mixed derivatives}: $\partial_v^a\partial_w^bF = 0$ has the
+  general solution $\sum_{j<a}v^jG_j + \sum_{j<b}w^jH_j$, each piece
+  independent of one of the variables (added in Chapter~\ref{ch:pdes}).
+\item \emph{Eliminate}: an unknown appearing undifferentiated and linearly is
+  solved for and substituted.
+\item \emph{dsolve}: an equation in a single unknown function of one variable
+  is handed to SymPy's ODE solver.
+\end{enumerate}
+The general solution is linear in constants $c_1, c_2, \dots$;
+\code{generator\_basis} differentiates with respect to each to obtain the basis.
+
+\begin{lstlisting}
+from liesym.solve_determining import lie_point_symmetries, is_symmetry
+for xi_i, eta_i in lie_point_symmetries(-y, x, y, 2):    # y'' = -y
+    print(xi_i, eta_i, is_symmetry(xi_i, eta_i, -y, x, y, 2))
+\end{lstlisting}
+
+Every generator is verified by \code{is\_symmetry}, which checks
+\eqref{eq:criterion} using the \emph{Module~2} prolongation code --- a route
+independent of the determining-equation pipeline.
+
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+ODE & symmetries found \\
+\midrule
+$y''=0$ & 8 \\
+$y''=-y$ (harmonic oscillator; linear, hence linearisable) & 8 \\
+$y''=y'^2/y$ (linearisable by $y=e^w$) & 8 \\
+$y''=y^{-3}$ (Ermakov--Pinney; $\mathfrak{sl}(2)$) & 3 \\
+$y''=-y^5$ (Emden--Fowler) & 2 \\
+$y''=-2y'/x - y^5$ (Lane--Emden, $n=5$)$^\ast$ & 1 \\
+$y'''=0$ (maximal for third order) & 7 \\
+$y'''=-\tfrac12 yy''$ (Blasius) & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small $^\ast$In this form, $x\partial_x - \tfrac{y}{2}\partial_y$ only;
+confirmed independently by a polynomial ansatz for $\xi, \eta$.}
+
+\paragraph{Limits.} First-order ODEs are underdetermined and cannot be solved
+in general. Variable-coefficient linear ODEs such as Airy's $y''=xy$ lead to a
+third-order linear ODE with non-constant coefficients that \code{dsolve} may
+not solve; the solver then reports the leftover equation rather than guessing.
+
+\section{Canonical coordinates}
+
+\begin{definition}
+\emph{Canonical coordinates} for $\X$ are functions $r(x,y), s(x,y)$ with
+\[
+  \X r = \xi r_x + \eta r_y = 0, \qquad \X s = \xi s_x + \eta s_y = 1 .
+\]
+In the coordinates $(r,s)$ the generator is $\X = \partial_s$: the group acts
+as the translation $s \mapsto s + \varepsilon$.
+\end{definition}
+
+They exist near any point where $\X\ne0$ (but only locally). To find them:
+\begin{itemize}
+\item $r$ is constant along the orbits, i.e. along solutions of
+  $dy/dx = \eta/\xi$; it is the constant of integration of that ODE.
+\item $s = \int dx/\xi(x,y)$, integrated along a curve $r = $ const
+  (or $s = \int dy/\eta$ when $\xi = 0$).
+\end{itemize}
+
+\begin{example}[scaling]
+$\X = x\partial_x + y\partial_y$: orbits $dy/dx = y/x$ are lines $y = Rx$, so
+$r = y/x$; along them $s = \int dx/x = \ln x$. Check: $\X r = 0$, $\X s = 1$.
+\end{example}
+
+The code (\code{canonical\_coordinates}) gives, among others:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$\X$ & $r$ & $s$ \\
+\midrule
+$\partial_x$ & $y$ & $x$ \\
+$x\partial_x + y\partial_y$ & $y/x$ & $\ln x$ \\
+$x\partial_x + 2y\partial_y$ & $y/x^2$ & $\ln x$ \\
+$x^2\partial_x + xy\,\partial_y$ & $y/x$ & $-1/x$ \\
+$\partial_x + x\partial_y$ & $y - x^2/2$ & $x$ \\
+$-y\partial_x + x\partial_y$ & $x^2+y^2$ & $-\arcsin\!\big(x/\sqrt{x^2+y^2}\big)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+For the rotation, $s$ is an angle (up to a constant), valid on a half-plane.
+
+\section{Reduction of order}
+
+If $\X$ is a symmetry of an $n$-th order ODE, then in canonical coordinates
+the ODE is invariant under $s\mapsto s+\varepsilon$ and therefore cannot
+contain $s$ itself. Setting $v = ds/dr$ leaves an ODE of order $n-1$ for $v(r)$.
+In the original variables
+\[
+  v = \frac{ds}{dr} = \frac{D_xs}{D_xr} = \frac{s_x + s_y y_1}{r_x + r_y y_1},
+  \qquad v' = \frac{D_x v}{D_x r},\quad\dots
+\]
+
+\begin{example}[$y''=-y$ with $\X=\partial_x$]
+$r = y$, $s = x$, $v = 1/y_1$. Then
+\[
+  \frac{dv}{dr} = \frac{D_x(1/y_1)}{D_x y} = -\frac{y_2}{y_1^3} = y\,v^3 = r\,v^3 .
+\]
+Separating, $-\frac{1}{2v^2} = \frac{r^2}{2} + C$, i.e. $y'^2 + y^2 = $ const:
+conservation of energy.
+\end{example}
+
+\begin{example}[Ermakov--Pinney]
+$y''=y^{-3}$ with $\X = x\partial_x + \tfrac{y}{2}\partial_y$: $r = y/\sqrt x$,
+$s = \ln x$, and \code{reduce\_order} returns
+\[
+  \frac{dv}{dr} = -\frac{(r^4+4)\,v^3}{4r^3}.
+\]
+\end{example}
+
+\section{First-order ODEs: solution by quadrature}
+\label{sec:quadrature}
+
+For $n=1$ the reduced equation has order zero: $ds/dr = G(r)$, solved by one
+integration. This is Lie's unifying explanation of the classical methods ---
+separable, homogeneous, linear and Bernoulli equations are solvable because
+each has an evident symmetry.
+
+\begin{example}[linear]
+$y' = y/x + x^2$ admits $\X = x\partial_y$ (add any multiple of the
+homogeneous solution). Here $r = x$, $s = y/x$, and the method gives
+$y/x - x^2/2 = C$.
+\end{example}
+
+\begin{example}[homogeneous]
+$y' = (x^2+y^2)/(xy)$ admits the scaling $x\partial_x + y\partial_y$, and
+\code{solve\_first\_order\_by\_symmetry} returns $\ln x - \frac{y^2}{2x^2} = C$.
+\end{example}
+
+\begin{exercise}
+Use the second symmetry $x\partial_x - \tfrac{y}{2}\partial_y$ of $y''=-y^5$ to
+reduce the order, and compare with the reduction by $\partial_x$.
+\end{exercise}

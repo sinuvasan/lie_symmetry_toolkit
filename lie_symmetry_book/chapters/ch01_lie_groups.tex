@@ -1,0 +1,125 @@
+\chapter{One-parameter Lie groups and infinitesimal generators}
+\label{ch:groups}
+
+A \emph{symmetry} of an object is a transformation that leaves it unchanged.
+For differential equations the objects are the solutions, and the
+transformations we use are smooth, invertible changes of variables that depend
+continuously on a parameter. This chapter sets up that language; it has no
+code of its own, but every later chapter is built on it.
+Reference: \cite[ch.~2]{BlumanKumei1989}, \cite[ch.~1]{Hydon2000}.
+
+\section{One-parameter groups of transformations}
+
+\begin{definition}
+A \emph{one-parameter (local) Lie group of point transformations} of the plane
+is a family
+\begin{equation}\label{eq:group}
+  x^* = X(x,y;\varepsilon), \qquad y^* = Y(x,y;\varepsilon),
+\end{equation}
+depending smoothly on $(x,y)$ and on the real parameter $\varepsilon$, such that
+\begin{enumerate}
+\item $\varepsilon = 0$ is the identity: $X(x,y;0) = x$, $Y(x,y;0) = y$;
+\item composition adds parameters: applying $\varepsilon_1$ and then
+  $\varepsilon_2$ is the same as applying $\varepsilon_1+\varepsilon_2$;
+\item each transformation has an inverse, namely $-\varepsilon$.
+\end{enumerate}
+\end{definition}
+
+The parameter can always be chosen so that composition is plain addition, as
+in (2); we will always use such an \emph{additive} parameter.
+
+\begin{example}[the three model groups]\label{ex:model-groups}\leavevmode
+\begin{enumerate}
+\item \emph{Translation} in $x$: \quad $x^* = x + \varepsilon,\ y^* = y$.
+\item \emph{Scaling} of $y$: \quad $x^* = x,\ y^* = e^{\varepsilon} y$.
+  (Writing $\lambda = e^\varepsilon$ gives the familiar $y^* = \lambda y$;
+  the exponential makes the parameter additive:
+  $e^{\varepsilon_1}e^{\varepsilon_2} = e^{\varepsilon_1+\varepsilon_2}$.)
+\item \emph{Rotation}: \quad $x^* = x\cos\varepsilon - y\sin\varepsilon,\
+  y^* = x\sin\varepsilon + y\cos\varepsilon$.
+\end{enumerate}
+\end{example}
+
+\section{Infinitesimals and the generator}
+
+Expanding \eqref{eq:group} for small $\varepsilon$,
+\[
+  x^* = x + \varepsilon\,\xi(x,y) + O(\varepsilon^2), \qquad
+  y^* = y + \varepsilon\,\eta(x,y) + O(\varepsilon^2),
+\]
+with the \emph{infinitesimals}
+\[
+  \xi(x,y) = \pd{X}{\varepsilon}\Big|_{\varepsilon=0}, \qquad
+  \eta(x,y) = \pd{Y}{\varepsilon}\Big|_{\varepsilon=0}.
+\]
+They form the velocity field of the flow $\varepsilon \mapsto (x^*,y^*)$.
+We package them into a first-order differential operator, the
+\emph{infinitesimal generator}
+\begin{equation}\label{eq:generator}
+  \X = \xi(x,y)\,\pd{}{x} + \eta(x,y)\,\pd{}{y}.
+\end{equation}
+
+\begin{example}
+For the three model groups: translation gives $\X = \partial_x$; scaling of
+$y$ gives $\X = y\,\partial_y$; rotation gives
+$\xi = -x\sin 0 - y\cos 0 = -y$, $\eta = x$, so $\X = -y\,\partial_x + x\,\partial_y$.
+\end{example}
+
+\section{From the generator back to the group}
+
+The generator determines the group completely.
+
+\begin{theorem}[Lie's first fundamental theorem]
+The transformations \eqref{eq:group} are the solution of the initial-value problem
+\[
+  \frac{dx^*}{d\varepsilon} = \xi(x^*,y^*), \qquad
+  \frac{dy^*}{d\varepsilon} = \eta(x^*,y^*), \qquad
+  (x^*,y^*)\big|_{\varepsilon=0} = (x,y).
+\]
+Equivalently, for any smooth $F$, $F(x^*,y^*) = e^{\varepsilon\X}F(x,y)
+= \sum_{k\ge0}\frac{\varepsilon^k}{k!}\X^k F(x,y)$ (Lie series).
+\end{theorem}
+
+\begin{example}[rotation by exponentiation]
+With $\X = -y\partial_x + x\partial_y$: $\X x = -y$, $\X^2 x = \X(-y) = -x$,
+$\X^3x = y$, $\X^4 x = x$, \dots, so
+\[
+  x^* = x - \varepsilon y - \tfrac{\varepsilon^2}{2}x + \tfrac{\varepsilon^3}{6}y + \dots
+      = x\cos\varepsilon - y\sin\varepsilon,
+\]
+and likewise $y^* = x\sin\varepsilon + y\cos\varepsilon$.
+\end{example}
+
+\section{Invariants and invariant curves}
+
+\begin{definition}
+A function $F(x,y)$ is an \emph{invariant} of the group if
+$F(x^*,y^*) = F(x,y)$ for all $\varepsilon$. A curve $F(x,y)=0$ is an
+\emph{invariant curve} if every point on it is mapped to a point on it.
+\end{definition}
+
+Differentiating $F(x^*,y^*)$ with respect to $\varepsilon$ at $\varepsilon=0$,
+and using the Lie series for the converse, gives the infinitesimal tests:
+
+\begin{theorem}\label{thm:invariance}\leavevmode
+\begin{enumerate}
+\item $F$ is an invariant $\iff$ $\X F = 0$ everywhere.
+\item The curve $F = 0$ is invariant $\iff$ $\X F = 0$ whenever $F = 0$.
+\end{enumerate}
+\end{theorem}
+
+The condition ``$\X F = 0$ on $F=0$'' is the prototype of everything that
+follows: in Chapter~\ref{ch:prolongation} the curve becomes a differential
+equation and $\X$ becomes its \emph{prolongation}.
+
+\begin{example}
+Under rotations $\X(x^2+y^2) = -y\cdot 2x + x\cdot 2y = 0$, so $x^2+y^2$ is an
+invariant and circles centred at the origin are invariant curves. Under
+scaling of $y$, $\X x = 0$, so vertical lines $x = c$ are invariant, and so
+is the curve $y=0$ ($\X y = y$ vanishes on it).
+\end{example}
+
+\begin{exercise}
+Find the group generated by $\X = x\partial_x + 2y\partial_y$ and show that
+$y/x^2$ is an invariant. Which parabolas are invariant curves?
+\end{exercise}

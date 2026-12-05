@@ -1,6 +1,9 @@
 """
 Core engine, Module 5: Lie point symmetries of PDEs and systems of PDEs.
 
+See Chapter 5 of the companion book (lie_symmetry_book/) for the theory
+and hand-worked examples behind this code.
+
 Everything from Modules 2-4 carries over, with more bookkeeping.
 
 Jet space

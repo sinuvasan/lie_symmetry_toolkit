@@ -11,3 +11,17 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# LaTeX build output for the book (rebuild with latexmk)
+lie_symmetry_book/build/
+lie_symmetry_book/build.log
+lie_symmetry_book/**/*.aux
+lie_symmetry_book/*.bbl
+lie_symmetry_book/*.blg
+lie_symmetry_book/*.log
+lie_symmetry_book/*.out
+lie_symmetry_book/*.toc
+lie_symmetry_book/*.synctex.gz
+lie_symmetry_book/*.fdb_latexmk
+lie_symmetry_book/*.fls
+lie_symmetry_book/main.pdf

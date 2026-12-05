@@ -40,6 +40,7 @@ lie_symmetry_toolkit/
 ├── notebooks/        # Jupyter notebooks — this is where you'll do your work
 ├── examples/         # worked textbook examples used to validate the code
 ├── tests/            # automated checks that the math is correct
+├── lie_symmetry_book/ # the companion study book (LaTeX), one chapter per module
 └── README.md
 ```
 
@@ -116,6 +117,20 @@ To stop the server when you're done, go back to the Terminal window and press
   infinite-dimensional algebras such as the wave equation's are found in
   structure, but their constraint equations are left unsolved.
 - Module 6 (group classification) not started yet.
+
+## The companion book
+
+`lie_symmetry_book/` is the written half of the project: one LaTeX chapter
+per module (theory, hand-worked examples, then how the code does it), with
+the current source code printed in an appendix. Build it with
+
+```bash
+cd lie_symmetry_book
+latexmk main.tex
+```
+
+The PDF appears at `lie_symmetry_book/build/main.pdf` (the `build/` folder is
+not stored in git; rebuild on each machine). Chapters 1–5 cover Modules 1–5.
 
 ## Running the tests
 

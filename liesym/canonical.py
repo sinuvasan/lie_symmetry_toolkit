@@ -1,6 +1,9 @@
 """
 Core engine, Module 4 (part 2): canonical coordinates and reduction of order.
 
+See Chapter 4 of the companion book (lie_symmetry_book/) for the theory
+and hand-worked examples behind this code.
+
 Given a symmetry X = xi(x,y) d/dx + eta(x,y) d/dy, canonical coordinates
 (r, s) are new variables in which X becomes a plain translation, X = d/ds:
 
