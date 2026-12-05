@@ -1,0 +1,171 @@
+\chapter{Group classification}
+\label{ch:classification}
+
+Many equations contain an arbitrary function or parameter: the nonlinear
+diffusion equation $u_t = (K(u)u_x)_x$, the nonlinear wave equation
+$u_{tt} = (c(u)^2u_x)_x$, the Emden--Fowler family $y'' = x^ny^m$. \emph{Group
+classification} asks for which choices of the arbitrary element the equation
+has more symmetries than in general. The standard first example, worked out
+below, is Ovsiannikov's classification of nonlinear diffusion.
+Reference: \cite[§4.2.4]{BlumanKumei1989}, \cite[§2.4]{Olver1986},
+\cite{Ibragimov1994}. Code: \code{liesym/classification.py}; notebook \code{05}.
+
+\section{Kernel and extensions}
+
+Consider
+\begin{equation}\label{eq:nld}
+  u_t = \big(K(u)\,u_x\big)_x = K(u)\,u_{xx} + K'(u)\,u_x^2, \qquad K \ne 0 .
+\end{equation}
+Its determining equations contain $K, K', K''$ in their coefficients.
+
+\begin{definition}
+The \emph{kernel} (principal Lie algebra) is the set of generators admitted by
+\eqref{eq:nld} for \emph{every} $K$. An \emph{extension} is a special $K$ for which
+the symmetry algebra is strictly larger than the kernel.
+\end{definition}
+
+\paragraph{Computing the kernel.} At a single point the numbers
+$K(u), K'(u), K''(u)$ can take arbitrary values, independently of each other,
+while the infinitesimals of a kernel symmetry cannot depend on which $K$ was
+chosen. Hence we may replace $K, K', K''$ by independent symbols
+$k_0, k_1, k_2$ and split the determining equations in them as well. For
+\eqref{eq:nld} this gives
+\[
+  \partial_x, \qquad \partial_t, \qquad x\partial_x + 2t\partial_t .
+\]
+
+\paragraph{Classifying equations.} To find extensions we solve the
+determining equations with $K$ left arbitrary. We may divide by $K$, but
+\emph{never} by $K'$, $K - uK'$ or any other expression that vanishes for
+some special $K$: such a division silently discards precisely the cases we
+want. The equations that cannot be resolved without such a division are the
+\emph{classifying equations}. The solver supports this through its
+\code{parameters} argument. For \eqref{eq:nld} it leaves $\xi = \xi(x,t)$,
+$\tau = \tau(t)$ and four equations, among them
+\begin{align}
+  \phi\,K' &= (2\xi_x - \tau_t)\,K, \label{eq:class1}\\
+  -K\phi_{uu} - \phi K'' + (2\xi_x - \tau_t)K' - K'\phi_u &= 0 . \label{eq:class2}
+\end{align}
+
+\section{Solving the classifying equations}
+
+If $K' = 0$ the equation is the heat equation (Chapter~\ref{ch:pdes}). Otherwise
+put $a(x,t) = 2\xi_x - \tau_t$ and $G(u) = K/K'$. Then \eqref{eq:class1} gives
+$\phi = a\,G(u)$. Substituting into \eqref{eq:class2} and using
+$G' = 1 - KK''/K'^2$, i.e.\ $K' - K'G' = GK''$:
+\[
+  -aKG'' - aGK'' + aK' - aK'G' = -aKG'' - aGK'' + aGK'' = -a\,K\,G'' = 0 .
+\]
+So either $a = 0$ --- then $\phi = 0$ and only kernel symmetries remain --- or
+\[
+  \Big(\frac{K}{K'}\Big)'' = 0, \qquad\text{i.e.}\qquad \frac{K}{K'} = \alpha u + \beta .
+\]
+Integrating, $\alpha \ne 0$ gives a power law $K = c\,(u + \beta/\alpha)^{1/\alpha}$
+and $\alpha = 0$ an exponential $K = c\,e^{u/\beta}$.
+
+\paragraph{Equivalence transformations.} Translations and scalings of $u$,
+together with scalings of $x$ and $t$, map the family \eqref{eq:nld} to
+itself, changing only $K$. They let us normalise the two cases to
+\[
+  K = u^\sigma \qquad\text{and}\qquad K = e^u .
+\]
+
+\section{Special parameter values found automatically}
+
+Within $K = u^\sigma$ there may be further special values of $\sigma$. For a
+symbolic parameter the solver is allowed to divide by expressions in $\sigma$,
+but it \emph{records} every such divisor --- including the conditions under
+which it split $u^\sigma A + B = 0$ into $A = 0$, $B = 0$ (valid only if the
+Wronskian of $u^\sigma$ and $1$, which is $-\sigma u^{\sigma-1}$, is non-zero,
+so $\sigma \ne 0$). Each real root of a recorded divisor is a candidate
+special value and is examined separately:
+
+\begin{lstlisting}
+from liesym.classification import classify_parameter, classification_table
+sigma = sp.Symbol('sigma')
+cases = classify_parameter(lambda s: diffusion(u**s), sigma)
+classification_table(cases, sigma)
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+generic sigma   4 generators
+sigma = -4/3    5 generators   <- extension
+sigma = 0       6 generators + infinite   <- extension
+\end{lstlisting}
+
+The value $\sigma = -\frac43$ is the famous special exponent: it carries the
+additional projective symmetry $x^2\partial_x - 3xu\,\partial_u$. A hand
+calculation that divides by $3\sigma + 4$ at some step never sees it.
+
+\section{The result}
+
+\begin{center}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+$K(u)$ & dim & extra generators \\
+\midrule
+arbitrary & 3 & --- \\
+$e^u$ & 4 & $x\partial_x + 2\partial_u$ \\
+$u^\sigma$, $\sigma \ne 0, -\frac43$ & 4 & $\sigma x\partial_x + 2u\partial_u$ \\
+$u^{-4/3}$ & 5 & $-\frac43 x\partial_x + 2u\partial_u$,\ \ $x^2\partial_x - 3xu\,\partial_u$ \\
+const & $6+\infty$ & heat equation (Chapter~\ref{ch:pdes}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The code reports the generic power-law extension as
+$t\partial_t - \frac{u}{\sigma}\partial_u$, which differs from
+$\sigma x\partial_x + 2u\partial_u$ only by a multiple of the kernel scaling:
+$\sigma x\partial_x + 2u\partial_u = \sigma(x\partial_x + 2t\partial_t)
+- 2\sigma\big(t\partial_t - \tfrac{u}{\sigma}\partial_u\big)$.
+
+\section{A second family}
+
+For $u_t + u^n u_x = u_{xx}$ the same procedure gives three generators for
+generic $n$, and the candidates $n = -1, 0, 1, 2$. Only two are genuine
+extensions: $n = 0$ (linear, $6+\infty$) and $n = 1$ (Burgers' equation, $5$).
+The others were divisors needed only at an intermediate step, and the code
+confirms they add nothing. This is why every candidate must be checked.
+
+\section{A third family: the nonlinear wave equation}
+
+For $u_{tt} = (u^\sigma u_x)_x$ the code finds four symmetries for generic
+$\sigma$ --- $\partial_x$, $\partial_t$, $x\partial_x + t\partial_t$ and
+$\sigma x\partial_x + 2u\partial_u$ --- and among the candidates
+$\sigma \in \{-4, -2, -\frac43, -1, 0, 1, 2\}$ exactly three genuine
+extensions:
+\begin{center}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+$\sigma$ & dim & extra generator \\
+\midrule
+$-4$ & 5 & $t^2\partial_t + tu\,\partial_u$ \\
+$-\frac43$ & 5 & $x^2\partial_x - 3xu\,\partial_u$ \\
+$0$ & $\infty$ & linear wave equation \\
+\bottomrule
+\end{tabular}
+\end{center}
+Every generator in this table passes \code{is\_symmetry}. (The classification
+of this equation is usually credited to Ames, Lohner and Adams (1981); that
+reference has not yet been checked against the original, so it is not cited
+here.) Note
+that $\sigma = -\frac43$ reappears, now with the same projective generator as
+for diffusion, and that $\sigma = -4$ gives a projective symmetry in $t$.
+
+This example also exposed a solver bug while the module was being written:
+integrating an equation such as $F''(x) = g(t)$ produced $F = \frac{x^2}{2}g(t)$,
+a ``function of $x$'' that depends on $t$. The resulting spurious generator was
+caught by \code{is\_symmetry}, and the integration rule now refuses any result
+that depends on variables its unknown does not. It is a good illustration of
+why every generator is checked independently.
+
+\paragraph{Limits.} \code{classify\_parameter} handles one symbolic parameter;
+a special value hidden inside a \code{dsolve} call (where SymPy assumes some
+coefficient is non-zero) is not recorded. For an arbitrary \emph{function} the
+code produces the kernel and the classifying equations; solving the
+classifying equations is done by hand, as above, and each resulting case is
+then checked by the code.
+
+\begin{exercise}
+For $u_{tt} = (u^{-4}u_x)_x$ verify by hand that $t^2\partial_t + tu\,\partial_u$
+is a symmetry, then confirm with \code{is\_symmetry}.
+\end{exercise}

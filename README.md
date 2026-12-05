@@ -116,7 +116,47 @@ To stop the server when you're done, go back to the Terminal window and press
   mKdV (3), and the nonlinear Schrödinger system (5). Known limitation:
   infinite-dimensional algebras such as the wave equation's are found in
   structure, but their constraint equations are left unsolved.
-- Module 6 (group classification) not started yet.
+- **Module 6 (group classification): done.** `liesym/classification.py`
+  computes the kernel (symmetries for every choice of an arbitrary
+  function), the classifying equations, and — for a family with a symbolic
+  parameter such as $K=u^\sigma$ — finds the special parameter values
+  automatically by recording every division the solver makes.
+  `notebooks/05_group_classification.ipynb`: nonlinear diffusion
+  $u_t=(K(u)u_x)_x$ (kernel 3; $e^u$ and $u^\sigma$ give 4; $u^{-4/3}$
+  gives 5), $u_t+u^nu_x=u_{xx}$, and $u_{tt}=(u^\sigma u_x)_x$. The solver
+  also got two correctness fixes found here (merging powers such as
+  $u^\sigma u^{\sigma-1}$; never integrating $F(x)''=g(t)$ into a
+  $t$-dependent $F$).
+- **Module 7 (group-invariant solutions): done.**
+  `liesym/invariant_solutions.py` turns a symmetry into a similarity
+  variable $z$ and an invariant form of $u$ (from $du/ds=\phi$ along the
+  orbits), reduces the PDE to an ODE for $F(z)$, tries `dsolve`, and checks
+  every resulting $u(x,t)$ by direct substitution (`is_solution`).
+  `notebooks/06_invariant_solutions.ipynb`: heat equation (erf solution,
+  heat kernel from the Galilean boost, source and dipole from the projective
+  symmetry), KdV soliton and Burgers shock front as travelling waves.
+- **Module 8 (Lie algebra structure): done.** `liesym/algebra.py`
+  computes commutators of generators, the structure constants and the
+  commutator table, and from them the derived and lower central series
+  (solvable / nilpotent), the centre, the Killing form (semisimple?), the
+  radical, subalgebra and ideal tests, and the adjoint action
+  $\mathrm{Ad}(e^{\varepsilon X})$ needed for optimal systems.
+  `notebooks/07_lie_algebra_structure.ipynb`: KdV (solvable, by hand and by
+  code), heat ($\mathfrak{sl}(2)\ltimes$ Heisenberg, centre $u\partial_u$),
+  Burgers ($\mathfrak{sl}(2)\ltimes\mathbb R^2$), $y''=0$
+  ($\mathfrak{sl}(3)$, semisimple).
+- **Module 9 (optimal systems): done.** `liesym/optimal_system.py` builds
+  the adjoint table and runs Olver's simplification procedure on the
+  general element (moves, case splits, scaling), giving a *complete* list of
+  one-dimensional subalgebras. Merges are backed by explicit adjoint maps;
+  inequivalence is proved with ideals and semi-invariants, and pairs it
+  cannot separate are reported. `notebooks/08_optimal_systems.ipynb`: KdV
+  (six classes, all proved inequivalent, matching the hand derivation, with
+  the reduced ODE for each), Burgers (five classes; one pair separated by
+  hand), and the heat equation as the limit of the method (complete but
+  redundant, because its sl(2) part needs a Killing-form case split).
+- Module 10 (Noether's theorem — variational symmetries, conservation laws)
+  not started yet.
 
 ## The companion book
 
@@ -130,7 +170,7 @@ latexmk main.tex
 ```
 
 The PDF appears at `lie_symmetry_book/build/main.pdf` (the `build/` folder is
-not stored in git; rebuild on each machine). Chapters 1–5 cover Modules 1–5.
+not stored in git; rebuild on each machine). Chapters 1–9 cover Modules 1–9.
 
 ## Running the tests
 

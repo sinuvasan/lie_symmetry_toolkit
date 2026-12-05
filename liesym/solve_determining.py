@@ -51,11 +51,30 @@ from sympy.core.function import AppliedUndef
 from .determining_equations import determining_equations
 
 
+def _norm(e):
+    """
+    Expand and merge powers of the same base. Without powsimp SymPy keeps
+    u**sigma * u**(sigma - 1) apart from u**(2*sigma - 1), and an expression
+    that is really zero can then look non-zero (and be divided by).
+    """
+    return sp.expand(sp.powsimp(sp.expand(e)))
+
+
 class _System:
     """Bookkeeping for one run of the solver."""
 
-    def __init__(self, eqs, unknowns, variables):
+    def __init__(self, eqs, unknowns, variables, parameters=()):
         self.variables = list(variables)
+        # Arbitrary functions of the *equation* (e.g. K(u) in u_t = (K u_x)_x),
+        # as opposed to unknowns of the symmetry. They are assumed non-zero,
+        # but nothing else: the solver never divides by K', K - u K', etc.,
+        # because those vanish for special K -- exactly the cases group
+        # classification is looking for.
+        self.parameters = list(parameters)
+        # parameters may also be plain symbols, e.g. sigma in K = u**sigma.
+        # Dividing by an expression in them is allowed, but recorded: each
+        # recorded divisor, set to zero, is a candidate special case.
+        self.divisors = set()
         self.eqs = list(eqs)
         # The answer we are building: original unknown -> expression.
         self.solution = {u: u for u in unknowns}
@@ -87,6 +106,36 @@ class _System:
         if isinstance(e, sp.Derivative):
             return e.expr in self.unknowns
         return e in self.unknowns
+
+    def has_parameters(self, expr):
+        return any(expr.has(P) for P in self.parameters)
+
+    def has_function_parameters(self, expr):
+        return any(expr.has(P) for P in self.parameters
+                   if not isinstance(P, sp.Symbol))
+
+    def safe(self, expr, record=False):
+        """
+        May we divide by `expr`? Yes if it contains no parameter function, or
+        is a product of powers of parameter functions themselves (assumed
+        non-zero) and parameter-free factors. Never if it contains a
+        derivative of a parameter function, or a sum involving one.
+        Factors involving only symbol parameters (e.g. sigma + 4/3) are
+        allowed; with record=True they are added to self.divisors.
+        """
+        to_record = []
+        for factor in sp.Mul.make_args(expr):
+            base = factor.base if isinstance(factor, sp.Pow) else factor
+            if not self.has_parameters(base):
+                continue
+            if base in self.parameters and not isinstance(base, sp.Symbol):
+                continue
+            if self.has_function_parameters(base):
+                return False
+            to_record.append(base)
+        if record:
+            self.divisors.update(sp.factor(b) for b in to_record)
+        return True
 
     def unknowns_in(self, expr):
         return {a for a in expr.atoms(AppliedUndef) if a in self.unknowns}
@@ -122,13 +171,13 @@ class _System:
     def substitute(self, old, new):
         """Replace unknown function `old` by expression `new` everywhere."""
         self.unknowns.discard(old)
-        self.eqs = [sp.expand(e.subs(old, new).doit()) for e in self.eqs]
-        self.solution = {k: sp.expand(v.subs(old, new).doit())
+        self.eqs = [_norm(e.subs(old, new).doit()) for e in self.eqs]
+        self.solution = {k: _norm(v.subs(old, new).doit())
                          for k, v in self.solution.items()}
 
     def substitute_constants(self, values):
-        self.eqs = [sp.expand(e.subs(values)) for e in self.eqs]
-        self.solution = {k: sp.expand(v.subs(values))
+        self.eqs = [_norm(e.subs(values)) for e in self.eqs]
+        self.solution = {k: _norm(v.subs(values))
                          for k, v in self.solution.items()}
         self.constants = [c for c in self.constants if c not in values]
 
@@ -138,7 +187,7 @@ class _System:
         """Clear denominators, drop trivially-satisfied equations."""
         new = []
         for e in self.eqs:
-            e = sp.expand(sp.numer(sp.together(sp.expand(e))))
+            e = _norm(sp.numer(sp.together(_norm(e))))
             if e == 0:
                 continue
             # drop overall factors that cannot vanish and carry no unknowns
@@ -146,7 +195,10 @@ class _System:
             indep, dep = e.as_independent(*self.unknowns, *self.constants,
                                           as_Add=False)
             if dep != 1 and indep != 0:
-                e = sp.expand(dep)
+                # keep any factor we may not assume to be non-zero
+                keep = [f for f in sp.Mul.make_args(indep)
+                        if not self.safe(f, record=True)]
+                e = sp.expand(dep * sp.Mul(*keep))
             if e not in new:
                 new.append(e)
         self.eqs = new
@@ -157,9 +209,26 @@ class _System:
         as a linear system.
         """
         const_eqs = [e for e in self.eqs if not self.unknowns_in(e)
-                     and not (e.free_symbols & set(self.variables))]
+                     and not (e.free_symbols & set(self.variables))
+                     and not self.has_function_parameters(e)]
         if not const_eqs:
             return False
+        if any(self.has_parameters(e) for e in const_eqs):
+            # eliminate one constant at a time, recording what we divide by
+            e = const_eqs[0]
+            consts = sorted(self.constants_in(e), key=str)
+            if not consts:
+                # e.g. (sigma + 4/3) = 0 alone: only possible for special sigma
+                self.divisors.add(sp.factor(e))
+                raise ValueError(f"Inconsistent unless {e} = 0")
+            coeffs = {c: sp.expand(e).coeff(c) for c in consts}
+            c = min(consts, key=lambda c: (self.has_parameters(coeffs[c]),
+                                           sp.count_ops(coeffs[c])))
+            self.safe(coeffs[c], record=True)
+            value = sp.expand(-(e - coeffs[c] * c) / coeffs[c])
+            self.eqs.remove(e)
+            self.substitute_constants({c: value})
+            return True
         consts = sorted(set().union(*(self.constants_in(e) for e in const_eqs)),
                         key=str)
         if not consts:
@@ -181,7 +250,8 @@ class _System:
         for the constants. The result is checked symbolically afterwards.
         """
         for e in self.eqs:
-            if self.unknowns_in(e) or not (e.free_symbols & set(self.variables)):
+            if self.unknowns_in(e) or not (e.free_symbols & set(self.variables)) \
+                    or self.has_function_parameters(e):
                 continue
             consts = sorted(self.constants_in(e), key=str)
             if not consts:
@@ -215,6 +285,8 @@ class _System:
                     continue
                 if any(v in u.args for u in self.unknowns_in(e)):
                     continue
+                if any(v in P.args and e.has(P) for P in self.parameters):
+                    continue  # e.g. K(u): not polynomial in u
                 try:
                     poly = sp.Poly(e, v)
                 except sp.PolynomialError:
@@ -223,6 +295,43 @@ class _System:
                     continue
                 coeffs = [c for c in poly.all_coeffs() if c != 0]
                 self.eqs[i:i + 1] = [sp.expand(c) for c in coeffs]
+                return True
+        return False
+
+    def rule_split_functions(self):
+        """
+        Like rule_split, but for non-polynomial dependence on v: write the
+        equation as  sum_i g_i(v) * C_i = 0  with the C_i free of v. If the
+        g_i are linearly independent functions of v (their Wronskian is not
+        identically zero), every C_i must vanish. Example: u**sigma * A + B = 0
+        splits into A = 0, B = 0 -- but only if sigma != 0, so the factor
+        sigma of the Wronskian is recorded as a divisor.
+        """
+        for i, e in enumerate(self.eqs):
+            for v in self.variables:
+                if v not in e.free_symbols:
+                    continue
+                if any(v in u.args for u in self.unknowns_in(e)):
+                    continue
+                if any(v in P.args and e.has(P) for P in self.parameters
+                       if not isinstance(P, sp.Symbol)):
+                    continue
+                groups = {}
+                for term in sp.Add.make_args(sp.expand(e)):
+                    c, g = term.as_independent(v, as_Add=False)
+                    groups[g] = groups.get(g, 0) + c
+                if len(groups) < 2 or len(groups) > 6:
+                    continue
+                gs = list(groups)
+                W = sp.simplify(sp.wronskian(gs, v))
+                if W == 0:
+                    continue
+                num = sp.factor(sp.numer(sp.together(W)))
+                for f in sp.Mul.make_args(num):
+                    base = f.base if isinstance(f, sp.Pow) else f
+                    if self.has_parameters(base) and v not in base.free_symbols:
+                        self.divisors.add(sp.factor(base))
+                self.eqs[i:i + 1] = [sp.expand(groups[g]) for g in gs]
                 return True
         return False
 
@@ -273,7 +382,7 @@ class _System:
             if parts is None:
                 continue
             for obj, coeff in parts.items():
-                if not isinstance(obj, sp.Derivative):
+                if not isinstance(obj, sp.Derivative) or not self.safe(coeff):
                     continue
                 F = obj.expr
                 vars_counts = obj.variable_count
@@ -290,6 +399,16 @@ class _System:
                         break
                 if integral is None:
                     continue
+                if integral.has(sp.Piecewise):
+                    continue  # e.g. integral of u**(sigma-1): case split needed
+                # F only depends on its own arguments: the result must too
+                # (otherwise e.g. F(x)'' = g(t) would give F = x**2 g(t)/2)
+                if not (integral.free_symbols & set(self.variables)) <= set(F.args):
+                    continue
+                if any(not set(w.args) <= set(F.args)
+                       for w in self.unknowns_in(integral)):
+                    continue
+                self.safe(coeff, record=True)
                 others = tuple(a for a in F.args if a != v)
                 new = sp.expand(integral) + sum(
                     v**j * self.new_function(others) for j in range(k))
@@ -313,8 +432,11 @@ class _System:
             if parts is None or len(parts) != 1:
                 continue
             (obj,) = parts
+            if not self.safe(parts[obj]):
+                continue
             if not isinstance(obj, sp.Derivative) or len(obj.variable_count) < 2:
                 continue
+            self.safe(parts[obj], record=True)
             F = obj.expr
             new = sp.Integer(0)
             for v, k in obj.variable_count:
@@ -336,7 +458,7 @@ class _System:
             if parts is None:
                 continue
             for obj, coeff in parts.items():
-                if obj == 1 or isinstance(obj, sp.Derivative):
+                if obj == 1 or isinstance(obj, sp.Derivative) or not self.safe(coeff):
                     continue
                 if any(isinstance(o, sp.Derivative) and o.expr == obj
                        for o in parts):
@@ -351,9 +473,10 @@ class _System:
                     continue
                 size = sp.count_ops(new)
                 if best is None or size < best[0]:
-                    best = (size, obj, new)
+                    best = (size, obj, new, coeff)
         if best is None:
             return False
+        self.safe(best[3], record=True)
         self.substitute(best[1], best[2])
         return True
 
@@ -362,7 +485,7 @@ class _System:
         candidates = []
         for e in self.eqs:
             us = self.unknowns_in(e)
-            if len(us) != 1:
+            if len(us) != 1 or self.has_function_parameters(e):
                 continue
             (F,) = us
             if len(F.args) != 1:
@@ -391,6 +514,7 @@ class _System:
 
     def run(self, max_steps=500, verbose=False):
         rules = [self.rule_split, self.rule_constants, self.rule_sample,
+                 self.rule_split_functions,
                  self.rule_integrate, self.rule_mixed, self.rule_algebraic,
                  self.rule_dsolve]
         for _ in range(max_steps):
@@ -408,7 +532,8 @@ class _System:
         return self
 
 
-def solve_determining_equations(eqs, unknowns, variables, verbose=False):
+def solve_determining_equations(eqs, unknowns, variables, verbose=False,
+                                parameters=()):
     """
     Solve a linear system of determining equations.
 
@@ -417,6 +542,11 @@ def solve_determining_equations(eqs, unknowns, variables, verbose=False):
     eqs : list of sympy expressions (each = 0)
     unknowns : list of the unknown functions, e.g. [xi(x, y), eta(x, y)]
     variables : list of the independent variables, e.g. [x, y]
+    parameters : arbitrary functions appearing in the equation itself, e.g.
+        [K(u)] (used for group classification, Module 6). The solver assumes
+        they are non-zero but never divides by anything else built from
+        them; equations it cannot resolve without such a division are
+        returned in `remaining` -- these are the classifying equations.
 
     Returns
     -------
@@ -426,7 +556,7 @@ def solve_determining_equations(eqs, unknowns, variables, verbose=False):
     remaining : list of equations the solver could not resolve
         (empty if the system was solved completely)
     """
-    system = _System(eqs, unknowns, variables).run(verbose=verbose)
+    system = _System(eqs, unknowns, variables, parameters).run(verbose=verbose)
     used = set().union(*(v.free_symbols for v in system.solution.values()))
     constants = [c for c in system.constants if c in used]
     return system.solution, constants, system.eqs

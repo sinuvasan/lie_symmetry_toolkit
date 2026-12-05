@@ -1,0 +1,213 @@
+\chapter{The structure of the symmetry algebra}
+\label{ch:algebra}
+
+So far the symmetries of an equation have been a list of generators. They are
+more than that: the commutator of two symmetries is again a symmetry, so they
+form a \emph{Lie algebra}, and its structure --- recorded in the
+\emph{commutator table} --- governs what can be done with the symmetries:
+how far an ODE can be integrated, and which invariant solutions are
+genuinely different (Module~9). Reference: \cite[§1.4, §2.4]{Olver1986},
+\cite[§2.3]{BlumanKumei1989}. Code: \code{liesym/algebra.py}; notebook \code{07}.
+
+\section{The commutator of vector fields}
+
+For vector fields $\X = \sum_i \xi^i\partial_{z_i}$ and
+$\mathbf Y = \sum_i \eta^i\partial_{z_i}$ on the same space, the operator
+$\X\mathbf Y - \mathbf Y\X$ contains no second derivatives (they cancel by
+symmetry of mixed partials), so it is again a vector field:
+\begin{equation}\label{eq:commutator}
+  [\X,\mathbf Y] = \sum_i \big(\X(\eta^i) - \mathbf Y(\xi^i)\big)\,\partial_{z_i} .
+\end{equation}
+The commutator is bilinear and antisymmetric, and satisfies the Jacobi
+identity
+\[
+  [\X,[\mathbf Y,\mathbf Z]] + [\mathbf Y,[\mathbf Z,\X]] + [\mathbf Z,[\X,\mathbf Y]] = 0 .
+\]
+
+\begin{theorem}
+If $\X$ and $\mathbf Y$ are symmetries of a differential equation, so is
+$[\X,\mathbf Y]$.
+\end{theorem}
+
+\begin{proof}[Sketch]
+Prolongation respects commutators: $\mathrm{pr}[\X,\mathbf Y] =
+[\mathrm{pr}\,\X, \mathrm{pr}\,\mathbf Y]$. The commutator of two vector
+fields tangent to a submanifold (here the solution manifold $\Delta = 0$ in
+jet space) is again tangent to it.
+\end{proof}
+
+Hence, for a finite-dimensional symmetry algebra with basis
+$\X_1,\dots,\X_n$,
+\[
+  [\X_i,\X_j] = \sum_{k} c_{ij}^k\,\X_k
+\]
+with \emph{constant} structure constants $c_{ij}^k = -c_{ji}^k$. The
+\emph{commutator table} has $[\X_i,\X_j]$ in row $i$, column $j$.
+
+\section{A table by hand: KdV}
+
+The Korteweg--de Vries equation $u_t + uu_x + u_{xxx} = 0$ has (Chapter~\ref{ch:pdes})
+\[
+  \X_1 = \partial_t,\quad \X_2 = \partial_x,\quad
+  \X_3 = t\partial_x + \partial_u,\quad
+  \X_4 = x\partial_x + 3t\partial_t - 2u\partial_u .
+\]
+By \eqref{eq:commutator}, with components ordered $(x,t,u)$:
+\begin{align*}
+  [\X_1,\X_3] &= \partial_t(t)\,\partial_x = \X_2, &
+  [\X_2,\X_3] &= 0,\\
+  [\X_1,\X_4] &= 3\partial_t = 3\X_1, &
+  [\X_2,\X_4] &= \partial_x = \X_2,\\
+  [\X_3,\X_4] &= (t - 3t)\partial_x - 2\partial_u = -2\X_3, &
+  [\X_1,\X_2] &= 0 .
+\end{align*}
+\begin{center}
+\begin{tabular}{@{}c|cccc@{}}
+ & $\X_1$ & $\X_2$ & $\X_3$ & $\X_4$ \\ \hline
+$\X_1$ & $0$ & $0$ & $\X_2$ & $3\X_1$ \\
+$\X_2$ & $0$ & $0$ & $0$ & $\X_2$ \\
+$\X_3$ & $-\X_2$ & $0$ & $0$ & $-2\X_3$ \\
+$\X_4$ & $-3\X_1$ & $-\X_2$ & $2\X_3$ & $0$
+\end{tabular}
+\end{center}
+
+\section{What the table tells us}
+
+All of the following depend only on the structure constants.
+
+\paragraph{Derived series and solvability.} The derived algebra
+$\mathfrak g' = [\mathfrak g,\mathfrak g]$ is spanned by all commutators;
+iterating gives $\mathfrak g \supset \mathfrak g' \supset \mathfrak g''
+\supset\cdots$. If this reaches $0$, $\mathfrak g$ is \emph{solvable}. For KdV,
+$\mathfrak g' = \langle\X_1,\X_2,\X_3\rangle$, $\mathfrak g'' =
+\langle\X_2\rangle$, $\mathfrak g''' = 0$: solvable. For ODEs this is the
+classical condition under which an $n$-dimensional algebra allows an
+$n$-th order equation to be integrated by quadratures, reducing the order
+one symmetry at a time (Chapter~\ref{ch:solving}) in the order the derived
+series dictates.
+
+\paragraph{Lower central series and nilpotency.}
+$\mathfrak g \supset [\mathfrak g,\mathfrak g] \supset [\mathfrak g,[\mathfrak g,\mathfrak g]]\supset\cdots$
+reaches $0$ iff $\mathfrak g$ is \emph{nilpotent}. KdV's stops at
+$\langle\X_1,\X_2,\X_3\rangle$, since $[\X_4,\X_3] = 2\X_3$ etc.: not nilpotent.
+
+\paragraph{Centre.} The elements commuting with everything.
+
+\paragraph{Killing form, semisimplicity, radical.} With
+$\mathrm{ad}_\X(\mathbf Y) = [\X,\mathbf Y]$, the Killing form is
+$K(\X,\mathbf Y) = \operatorname{tr}(\mathrm{ad}_\X\,\mathrm{ad}_{\mathbf Y})$.
+\emph{Cartan's criterion:} $\mathfrak g$ is semisimple iff $K$ is
+non-degenerate. The \emph{radical} (largest solvable ideal) is the
+$K$-orthogonal complement of $\mathfrak g'$, and by Levi's theorem
+$\mathfrak g = \mathfrak s \ltimes \operatorname{rad}\mathfrak g$ with
+$\mathfrak s$ semisimple.
+
+\section{Examples}
+
+\paragraph{The heat equation.} With the basis order the code produces,
+$\X_1 = u\partial_u$, $\X_2 = \partial_t$, $\X_3 = \partial_x$,
+$\X_4 = x\partial_x + 2t\partial_t$, $\X_5 = t\partial_x - \frac{xu}{2}\partial_u$,
+$\X_6 = xt\partial_x + t^2\partial_t - \frac{(x^2+2t)u}{4}\partial_u$:
+\begin{center}
+\begin{tabular}{@{}c|cccccc@{}}
+ & $\X_1$ & $\X_2$ & $\X_3$ & $\X_4$ & $\X_5$ & $\X_6$ \\ \hline
+$\X_1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+$\X_2$ & $0$ & $0$ & $0$ & $2\X_2$ & $\X_3$ & $\X_4 - \frac12\X_1$ \\
+$\X_3$ & $0$ & $0$ & $0$ & $\X_3$ & $-\frac12\X_1$ & $\X_5$ \\
+$\X_4$ & $0$ & $-2\X_2$ & $-\X_3$ & $0$ & $\X_5$ & $2\X_6$ \\
+$\X_5$ & $0$ & $-\X_3$ & $\frac12\X_1$ & $-\X_5$ & $0$ & $0$ \\
+$\X_6$ & $0$ & $\frac12\X_1 - \X_4$ & $-\X_5$ & $-2\X_6$ & $0$ & $0$
+\end{tabular}
+\end{center}
+The centre is $\langle u\partial_u\rangle$. The radical is
+$\langle\X_1,\X_3,\X_5\rangle$, the Heisenberg algebra
+($[\X_3,\X_5] = -\frac12\X_1$). With $\X_4' = \X_4 - \frac12\X_1$ the elements
+$\X_2, \X_4', \X_6$ satisfy $[\X_2,\X_4'] = 2\X_2$, $[\X_4',\X_6] = 2\X_6$,
+$[\X_2,\X_6] = \X_4'$: this is $\mathfrak{sl}(2,\mathbb R)$, and
+the (finite part of the) heat algebra is $\mathfrak{sl}(2)\ltimes\mathfrak h(1)$.
+
+\paragraph{Burgers' equation.} $u_t = u_{xx} + uu_x$ has five symmetries; the
+code finds radical $\langle\partial_x, t\partial_x - \partial_u\rangle$
+(abelian) and Levi factor $\langle\partial_t,\ x\partial_x + 2t\partial_t - u\partial_u,\
+xt\partial_x + t^2\partial_t - (x + tu)\partial_u\rangle \cong \mathfrak{sl}(2)$.
+
+\paragraph{$y'' = 0$.} The eight symmetries (Chapter~\ref{ch:solving}) have a
+non-degenerate Killing form: the algebra is semisimple, namely the projective
+algebra $\mathfrak{sl}(3,\mathbb R)$ of the plane. Eight is the largest
+possible dimension for a second-order ODE.
+
+\section{The adjoint action}
+
+Each element $\X$ generates a one-parameter group of automorphisms of
+$\mathfrak g$,
+\[
+  \mathrm{Ad}(e^{\varepsilon\X})\,\mathbf Y = \mathbf Y - \varepsilon[\X,\mathbf Y]
+  + \frac{\varepsilon^2}{2!}[\X,[\X,\mathbf Y]] - \cdots
+  = e^{-\varepsilon\,\mathrm{ad}_\X}\,\mathbf Y
+\]
+(Olver's sign convention~\cite[§3.3]{Olver1986}). For KdV and $\X = \X_3$:
+$\mathrm{Ad}(e^{\varepsilon\X_3})\X_1 = \X_1 + \varepsilon\X_2$,
+$\mathrm{Ad}(e^{\varepsilon\X_3})\X_4 = \X_4 + 2\varepsilon\X_3$, and $\X_2, \X_3$
+are fixed. So any $\X_4 + a\X_3$ is equivalent to $\X_4$. Generators related
+this way give invariant solutions that are mapped into each other by a
+symmetry; listing one representative per class is the \emph{optimal system}
+of Module~9.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.algebra import LieAlgebra
+L = LieAlgebra(kdv.symmetries()[0], [x, t, u])
+print(L.table_string())
+L.summary()
+\end{lstlisting}
+\begin{lstlisting}[style=out]
+          X1     X2     X3     X4
+   X1      0      0     X2   3*X1
+   X2      0      0      0     X2
+   X3    -X2      0      0  -2*X3
+   X4  -3*X1    -X2   2*X3      0
+{'dimension': 4, 'derived series': [4, 3, 1, 0],
+ 'lower central series': [4, 3], 'centre dimension': 0,
+ 'radical dimension': 4, 'abelian': False, 'nilpotent': False,
+ 'solvable': True, 'semisimple': False}
+\end{lstlisting}
+
+\begin{enumerate}
+\item \code{commutator} implements \eqref{eq:commutator}.
+\item \code{express\_in\_basis} finds constants $c_k$ with
+  $[\X_i,\X_j] = \sum_k c_k\X_k$: it evaluates every component at random
+  positive rational points, solves the resulting linear system, and then
+  checks the answer symbolically. A commutator outside the span raises a
+  \code{ValueError} --- for a list of symmetries this would mean the list is
+  incomplete.
+\item From then on everything is linear algebra on coordinate vectors,
+  in the methods
+  \begin{itemize}
+  \item \code{bracket}, \code{commutator\_table};
+  \item \code{derived\_series}, \code{lower\_central\_series};
+  \item \code{center}, \code{ad}, \code{killing\_form}, \code{radical};
+  \item \code{is\_subalgebra}, \code{is\_ideal};
+  \item \code{adjoint\_action}, which sums the series for
+    $e^{-\varepsilon\,\mathrm{ad}_\X}$ when it terminates and uses the
+    matrix exponential otherwise.
+  \end{itemize}
+\item \code{check\_jacobi} verifies antisymmetry and the Jacobi identity for
+  the computed constants --- a consistency check on the whole pipeline.
+\end{enumerate}
+
+\paragraph{Limits.} Only the finite-dimensional part is handled (for linear
+equations the superposition symmetries form an infinite-dimensional ideal).
+Identifying an algebra up to isomorphism against published tables of
+low-dimensional Lie algebras is not automated; the invariants above are what
+is computed, and they suffice in the examples here.
+
+\begin{exercise}
+Compute the commutator table of $y''' = 0$ (seven symmetries) with the code.
+Is the algebra semisimple? Find its radical and a Levi factor.
+\end{exercise}
+
+\begin{exercise}
+For the heat equation compute $\mathrm{Ad}(e^{\varepsilon\X_5})$ by hand on
+$\X_2$ and $\X_3$ and compare with \code{adjoint\_action}.
+\end{exercise}
