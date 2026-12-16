@@ -90,6 +90,31 @@ class Jet:
             return self._info[s]
         if s in self.U:
             return (self.U.index(s), self.zero())
+        return self._parse(s)
+
+    def _parse(self, s):
+        """
+        Recognise a derivative symbol made by another Jet with the same
+        variables (SymPy symbols are equal by name, so e.g. u_x from a second
+        PDESystem is the same Symbol): without this it would silently be
+        treated as a constant. Returns (a, J) and registers it, or None.
+        """
+        if not isinstance(s, sp.Symbol):
+            return None
+        for a, ua in enumerate(self.U):
+            prefix = f"{ua}_"
+            if not s.name.startswith(prefix):
+                continue
+            rest = s.name[len(prefix):]
+            J = []
+            for xv in self.X:          # sym() writes x-names in this order
+                name, n = str(xv), 0
+                while name and rest.startswith(name):
+                    rest = rest[len(name):]
+                    n += 1
+                J.append(n)
+            if rest == "" and any(J) and self.sym(a, J) == s:
+                return (a, tuple(J))
         return None
 
     @staticmethod

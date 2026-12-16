@@ -1,0 +1,154 @@
+\chapter{Extensions}
+\label{ch:extensions}
+
+Chapters 12--16 each ended with limits. This chapter takes five of them
+further:
+\begin{itemize}
+\item recursion operators generate whole hierarchies of generalized symmetries;
+\item nonclassical symmetries are found with coefficients that are arbitrary
+  functions, not constants;
+\item the reduction by inner automorphisms in Hydon's method is automated;
+\item approximate symmetries are computed to any order;
+\item potential systems may carry several potentials.
+\end{itemize}
+
+\sloppy
+Code: \code{liesym/recursion.py}, and new functions in
+\code{nonclassical.py}, \code{discrete.py}, \code{approximate.py} and
+\code{potential.py}. Notebook \code{16}.
+\fussy
+
+\section{Recursion operators}
+
+A \emph{recursion operator} $\mathcal R$ of $u_t = K$ maps characteristics of
+generalized symmetries to characteristics \cite[Ch.~5]{Olver1986}. For KdV
+$u_t + uu_x + u_{xxx} = 0$ and for Burgers' equation $u_t = u_{xx} + uu_x$:
+\[
+  \mathcal R_{\mathrm{KdV}} = D_x^2 + \tfrac23u + \tfrac13u_xD_x^{-1}, \qquad
+  \mathcal R_{\mathrm{B}} = D_x + \tfrac12u + \tfrac12u_xD_x^{-1} .
+\]
+
+\paragraph{By hand.}
+\begin{itemize}
+\item $\mathcal R_{\mathrm{KdV}}(u_x) = u_{xxx} + \frac23uu_x + \frac13u_x\,u =
+  u_{xxx} + uu_x$, the $t$-translation.
+\item Next, $D_x^{-1}(u_{xxx} + uu_x) = u_{xx} + \frac12u^2$, and
+  $\mathcal R_{\mathrm{KdV}}(u_{xxx} + uu_x)$ is the fifth-order flow of
+  Chapter~\ref{ch:generalized}.
+\item The Galilean characteristic $1 - tu_x$ is mapped to $-\frac13$ times the
+  characteristic of the scaling.
+\end{itemize}
+The code produces the KdV flows of orders 1, 3, 5, 7 and the Burgers
+hierarchy, and checks each member with \code{is\_generalized\_symmetry}.
+$D_x^{-1}$ is applied only to total $x$-derivatives. Otherwise the result
+would be nonlocal, and the code raises an error. The operators are given, not
+derived; their correctness is checked member by member, not as an operator
+identity.
+
+\section{Nonclassical symmetries with general coefficients}
+
+Chapter~\ref{ch:nonclassical} solved the nonlinear determining equations only
+for constant coefficients. Now:
+\begin{enumerate}
+\item an equation $\partial_u^m\xi = 0$ gives $\xi = \sum_{k<m} a_k(x,t)u^k$;
+\item an equation $\partial_u^m\phi = R$ with $R$ free of $\phi$ is integrated in
+  $u$, with new functions $b_k(x,t)$;
+\item splitting in $u$ leaves a nonlinear PDE system for the $a_k, b_k$;
+\item it is solved by case splits. An equation that is polynomial in one
+  unknown $f$ (with no derivative of $f$) is solved for $f$. If its leading
+  coefficient is not a number, the case where it vanishes is a separate
+  branch. When all equations are linear, the Module~4 solver finishes.
+\end{enumerate}
+For the Nagumo equation the case split ends in two complete branches, the
+symmetries
+$\xi = \pm\frac{\sqrt2}{2}(3u - 1 - a)$, $\phi = -\frac32u(u-1)(u-a)$ of
+Chapter~\ref{ch:nonclassical}, and no other branch with $\xi_u \ne 0$. The
+branch $\xi = a_0(x,t)$ stops at nonlinear PDEs. For the heat equation that
+branch is exactly the system of Bluman and Cole:
+\[
+  a_{0,t} - a_{0,xx} + 2a_0a_{0,x} + 2b_{1,x} = 0,\quad
+  b_{1,t} - b_{1,xx} + 2a_{0,x}b_1 = 0,\quad
+  b_{0,t} - b_{0,xx} + 2a_{0,x}b_0 = 0 ,
+\]
+with $\xi = a_0$, $\phi = b_1u + b_0$. Solving it is as hard as solving the heat
+equation, so stopping here is the expected outcome.
+
+\section{Hydon's method, automated}
+
+\code{reduce\_by\_inner} composes the automorphism family $B$ with inner
+automorphisms on either side. Each time, it chooses $\varepsilon$ so that one
+more entry vanishes and no zero is lost. \code{hydon\_discrete\_symmetries}
+then:
+\begin{enumerate}
+\item sets the remaining off-diagonal parameters to zero;
+\item solves Hydon's equations with a linear ansatz;
+\item imposes the equation;
+\item takes one representative per sign pattern of the remaining parameters,
+  since each nonzero parameter keeps its sign along the identity component;
+\item checks each representative with \code{is\_discrete\_symmetry}.
+\end{enumerate}
+For KdV it returns $(x,t,u)\mapsto(-x,-t,u)$, as found by hand in
+Chapter~\ref{ch:discrete}. For mKdV it returns $u \mapsto -u$,
+$(x,t) \mapsto (-x,-t)$ and their composition.
+
+Every answer is checked, but completeness rests on the assumptions in step 1
+and the linear ansatz. The automorphism equations of larger algebras, such as
+the five-dimensional Burgers algebra, defeat \code{sp.solve}.
+
+\section{Approximate symmetries to higher order}
+
+With $\X = \X_0 + \varepsilon\X_1 + \dots + \varepsilon^n\X_n$, the coefficients
+of $\varepsilon^0, \dots, \varepsilon^n$ in $\mathrm{pr}\,\X(\Delta_\varepsilon)$
+must vanish on solutions. The system stays \emph{linear} in all unknowns.
+
+For $u_t = u_{xx} + \varepsilon u_x^2$, the substitution $w = e^{\varepsilon u}$
+gives the heat equation. Its symmetry $\partial_w + w\partial_w$ becomes the
+exact symmetry
+\[
+  \frac{1 - e^{-\varepsilon u}}{\varepsilon}\,\partial_u
+  = \Big(u - \frac\varepsilon2u^2 + \frac{\varepsilon^2}6u^3 - \cdots\Big)\partial_u ,
+\]
+and the second-order computation reproduces both corrections. The test
+suite also checks that stopping at first order fails the second-order
+condition.
+
+\section{Several potentials}
+
+Given laws $(T_k, X_k)$, $k = 1, \dots, m$, the potential system
+\[
+  v_{k,x} = T_k, \qquad v_{k,t} = -X_k, \qquad \Delta = 0
+\]
+is treated directly as a system in $(u, v_1, \dots, v_m)$ by the Module~5
+machinery. No potential equation is needed, so the densities may be any
+functions.
+
+For $u_t = (u^{-2}u_x)_x$ the laws $T = u$ and $T = xu$ (with flux
+$-xu^{-2}u_x - u^{-1}$) give two potentials. The joint system has two finite
+symmetries whose $\xi$, $\tau$, $\phi$ involve \emph{both} potentials, e.g.
+\[
+  (v_1x + v_2)\,\partial_x - u(2ux + v_1)\,\partial_u - 2t\,\partial_{v_1}
+  + v_1v_2\,\partial_{v_2} .
+\]
+Neither single-potential system has these, because each lacks one of the
+potentials. There is also an infinite family coming from $F(t,v_1)$ with
+$F_t = F_{v_1v_1}$.
+
+\section{What remains}
+
+\begin{itemize}
+\item deriving recursion operators (rather than checking given ones);
+\item differential elimination for nonlinear determining systems;
+\item automorphisms of larger algebras;
+\item nonlocally related subsystems (eliminating $u$ in favour of the
+  potentials).
+\end{itemize}
+
+\begin{exercise}
+Apply $\mathcal R_{\mathrm{B}}$ to the Galilean characteristic $1 + tu_x$ of
+Burgers' equation and identify the result.
+\end{exercise}
+
+\begin{exercise}
+Compute the approximate symmetries of $u_t = u_{xx} + \varepsilon u_x^2$ to third
+order and compare with the expansion of $(1 - e^{-\varepsilon u})/\varepsilon$.
+\end{exercise}

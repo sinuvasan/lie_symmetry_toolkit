@@ -1,0 +1,297 @@
+"""
+Module 16: a validation library of worked examples.
+
+Each case recomputes a result that is known from the literature (or derived
+by hand in the companion book) and compares it with the expected value. Run
+
+    python -m liesym.validation
+
+for a table, or call `run()` / `report()`. The test suite runs every case.
+
+A case is a `Case(name, module, compute, expected, source)`: `compute()`
+returns a value (usually a count or a set) and the case passes if it equals
+`expected`.
+"""
+import time
+from dataclasses import dataclass
+from typing import Any, Callable
+
+import sympy as sp
+
+x, t, u, y, eps = sp.symbols("x t u y epsilon")
+
+
+@dataclass
+class Case:
+    name: str
+    module: int
+    compute: Callable[[], Any]
+    expected: Any
+    source: str
+
+
+def _evolution(rhs):
+    from .pde import PDESystem
+    S = PDESystem([x, t], [u])
+    S.set_equations({S.jet.d(u, t): rhs(S.jet)})
+    return S
+
+
+def _kdv():
+    return _evolution(lambda j: -u * j.d(u, x) - j.d(u, x, x, x))
+
+
+def _burgers():
+    return _evolution(lambda j: j.d(u, x, x) + u * j.d(u, x))
+
+
+def _heat():
+    return _evolution(lambda j: j.d(u, x, x))
+
+
+KDV_BASIS = [(1, 0, 0), (0, 1, 0), (t, 0, 1), (x, 3 * t, -2 * u)]
+
+
+# ----------------------------------------------------------------------
+# the cases
+# ----------------------------------------------------------------------
+def _ode_dim(rhs, order):
+    from .solve_determining import lie_point_symmetries
+    return len(lie_point_symmetries(rhs, x, y, order))
+
+
+def _pde_dim(S):
+    basis, infinite = S.symmetries()
+    return len(basis), infinite is not None
+
+
+def _mkdv():
+    return _evolution(lambda j: -u**2 * j.d(u, x) - j.d(u, x, x, x))
+
+
+def _kdv_optimal():
+    from .algebra import LieAlgebra
+    from .optimal_system import OptimalSystem
+    basis = [(0, 1, 0), (1, 0, 0), (t, 0, 1), (x, 3 * t, -2 * u)]
+    O = OptimalSystem(LieAlgebra(basis, [x, t, u]))
+    return len(O.optimal_system_1d())
+
+
+def _kdv_algebra():
+    from .algebra import LieAlgebra
+    L = LieAlgebra(KDV_BASIS, [x, t, u])
+    return (L.is_solvable(), L.is_nilpotent())
+
+
+def _kdv_multipliers():
+    from .conservation_laws import multipliers
+    basis, infinite = multipliers(_kdv(), order=2)
+    return len(basis)
+
+
+def _free_particle_noether():
+    from .noether import noether_symmetries
+    from .pde import Jet
+    q = sp.Symbol("q")
+    J = Jet([t], [q])
+    found, _ = noether_symmetries(J, J.d(q, t)**2 / 2)
+    return sorted(str(r["gauge"][0]) for r in found)
+
+
+def _kdv_fifth_order():
+    from .generalized import kind, polynomial_symmetries
+    S = _kdv()
+    j = S.jet
+    found = polynomial_symmetries(S, [u] + [j.d(u, *[x] * k) for k in range(1, 6)], 3)
+    return sorted(kind(S, m) for m in found)
+
+
+def _ode3_contact():
+    from .generalized import generalized_symmetries, kind
+    from .pde import PDESystem
+    S = PDESystem([x], [u])
+    S.set_equations({S.jet.d(u, x, x, x): 0})
+    basis, _ = generalized_symmetries(S, order=1)
+    kinds = [kind(S, m) for m in basis]
+    return (kinds.count("point"), kinds.count("contact"))
+
+
+def _nld_potential():
+    from .pde import PDESystem
+    from .potential import potential_symmetries
+    S = PDESystem([x, t], [u])
+    j = S.jet
+    S.set_equations({j.d(u, t): j.total_derivative(u**-2 * j.d(u, x), 0)})
+    found, infinite = potential_symmetries(S, u, -u**-2 * j.d(u, x))
+    return sum(f["kind"] == "potential" for f in found)
+
+
+def _nagumo_nonclassical():
+    from .nonclassical import nonclassical_symmetries, polynomial_ansatz
+    a = sp.Symbol("a")
+    S = _evolution(lambda j: j.d(u, x, x) + u * (1 - u) * (u - a))
+    xi, cx = polynomial_ansatz(u, 1, "p")
+    phi, cp = polynomial_ansatz(u, 3, "q")
+    return sum(not r["classical"] for r in nonclassical_symmetries(S, xi, phi, cx + cp))
+
+
+def _kdv_reflections():
+    from .discrete import reflections
+    return [tuple(m.values()) for m in reflections(_kdv())]
+
+
+def _heat_appell():
+    from .discrete import is_discrete_symmetry
+    return is_discrete_symmetry(_heat(), {x: x / t, t: -1 / t,
+                                          u: sp.sqrt(t) * sp.exp(x**2 / (4 * t)) * u})
+
+
+def _kdv_variational():
+    from .noether import variational_subalgebra
+    from .pde import Jet
+    v = sp.Symbol("v")
+    J = Jet([x, t], [v])
+    vx, vt, vxx = J.d(v, x), J.d(v, t), J.d(v, x, x)
+    L = vx * vt / 2 + vx**3 / 6 - vxx**2 / 2
+    gens = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (t, 0, x), (x, 3 * t, -v)]
+    basis = variational_subalgebra(J, L, gens)
+    return len(basis)
+
+
+def _approx_heat_u2():
+    from .approximate import approximate_symmetries
+    heat_basis = [(1, 0, 0), (0, 1, 0), (0, 0, u), (x, 2 * t, 0), (2 * t, 0, -x * u),
+                  (4 * x * t, 4 * t**2, -(x**2 + 2 * t) * u)]
+    return len(approximate_symmetries(_heat(), u**2, eps, heat_basis))
+
+
+def _kdv_hierarchy_orders():
+    from .generalized import order
+    from .recursion import hierarchy, kdv_recursion_operator
+    S = _kdv()
+    return [order(S, Q) for Q in hierarchy(S, kdv_recursion_operator(S), S.jet.d(u, x), 3)]
+
+
+def _nagumo_general():
+    from .nonclassical import nonclassical_symmetries_general
+    a = sp.Symbol("a")
+    S = _evolution(lambda j: j.d(u, x, x) + u * (1 - u) * (u - a))
+    return sum(1 for r in nonclassical_symmetries_general(S)
+               if not r["remaining"] and r["classical"] is False)
+
+
+def _kdv_hydon():
+    from .algebra import LieAlgebra
+    from .discrete import hydon_discrete_symmetries
+    L = LieAlgebra(KDV_BASIS, [x, t, u])
+    return [tuple(m.values()) for m in hydon_discrete_symmetries(_kdv(), L)]
+
+
+def _approx_second_order():
+    from .approximate import approximate_symmetries
+    heat_basis = [(0, 0, u)]
+    S = _heat()
+    (r,) = approximate_symmetries(S, S.jet.d(u, x)**2, eps, heat_basis, order=2)
+    return r["corrections"]
+
+
+def _two_potentials():
+    from .pde import PDESystem
+    from .potential import multi_potential_symmetries
+    S = PDESystem([x, t], [u])
+    j = S.jet
+    S.set_equations({j.d(u, t): j.total_derivative(u**-2 * j.d(u, x), 0)})
+    laws = [(u, -u**-2 * j.d(u, x)), (x * u, -x * u**-2 * j.d(u, x) - 1 / u)]
+    found, _, _ = multi_potential_symmetries(S, laws)
+    return sum(len(f["uses"]) == 2 for f in found)
+
+
+CASES = [
+    Case("y'' = 0: point symmetries", 4, lambda: _ode_dim(sp.Integer(0), 2), 8,
+         "Olver (1986), Ch. 2: sl(3)"),
+    Case("y''' = 0: point symmetries", 4, lambda: _ode_dim(sp.Integer(0), 3), 7,
+         "Olver (1986); Hydon (2000)"),
+    Case("Ermakov-Pinney y'' = y^-3: point symmetries", 4,
+         lambda: _ode_dim(y**-3, 2), 3, "sl(2); Hydon (2000)"),
+    Case("heat equation: dimension, infinite part", 5, lambda: _pde_dim(_heat()), (6, True),
+         "Olver (1986), Ch. 2"),
+    Case("Burgers: dimension", 5, lambda: _pde_dim(_burgers()), (5, False),
+         "Olver (1986), Ch. 2"),
+    Case("KdV: dimension", 5, lambda: _pde_dim(_kdv()), (4, False),
+         "Olver (1986), Ch. 2"),
+    Case("mKdV: dimension", 5, lambda: _pde_dim(_mkdv()), (3, False),
+         "translations and scaling"),
+    Case("KdV algebra: solvable, not nilpotent", 8, _kdv_algebra, (True, False),
+         "Book, Chapter 8"),
+    Case("KdV: optimal system of 1-d subalgebras", 9, _kdv_optimal, 6,
+         "Book, Chapter 9; Olver (1986), Ch. 3"),
+    Case("potential KdV: variational symmetries", 10, _kdv_variational, 4,
+         "Book, Chapter 10 (all but the scaling)"),
+    Case("free particle: Noether symmetries and gauges", 10, _free_particle_noether,
+         ["0", "0", "0", "q", "q**2/2"], "Book, Chapter 10; Olver (1986), Ch. 4"),
+    Case("KdV: multipliers of order <= 2", 11, _kdv_multipliers, 4,
+         "mass, momentum, energy, Galilean law"),
+    Case("u_t = (u^-2 u_x)_x: potential symmetries", 12, _nld_potential, 2,
+         "Bluman, Reid & Kumei (1988)"),
+    Case("y''' = 0: point / contact characteristics", 13, _ode3_contact, (7, 3),
+         "10-dimensional contact algebra"),
+    Case("KdV: polynomial characteristics (degree <= 3)", 13, _kdv_fifth_order,
+         ["generalized", "point", "point"], "Olver (1986), Ch. 5"),
+    Case("Nagumo: nonclassical symmetries", 14, _nagumo_nonclassical, 2,
+         "Nucci & Clarkson (1992)"),
+    Case("KdV: sign-change symmetries", 15, _kdv_reflections, [(-x, -t, u)],
+         "Hydon (2000)"),
+    Case("heat: Appell inversion", 15, _heat_appell, True, "Appell transformation"),
+    Case("u_t = u_xx + eps u^2: stable symmetries", 15, _approx_heat_u2, 3,
+         "Baikov, Gazizov & Ibragimov (1989)"),
+    Case("KdV hierarchy from u_x: orders", 17, _kdv_hierarchy_orders, [1, 3, 5, 7],
+         "Olver (1986), Ch. 5"),
+    Case("Nagumo, general coefficients: nonclassical", 17, _nagumo_general, 2,
+         "Nucci & Clarkson (1992)"),
+    Case("KdV: Hydon's method, automated", 17, _kdv_hydon, [(-x, -t, u)], "Hydon (2000)"),
+    Case("u_t = u_xx + eps u_x^2: u d_u to O(eps^2)", 17, _approx_second_order,
+         [(0, 0, -u**2 / 2), (0, 0, u**3 / 6)], "(1 - e^{-eps u})/eps, from w = e^{eps u}"),
+    Case("u_t = (u^-2 u_x)_x, two potentials: symmetries using both", 17, _two_potentials, 2,
+         "Book, Chapter 17"),
+]
+
+
+# ----------------------------------------------------------------------
+# running
+# ----------------------------------------------------------------------
+def run(cases=None, verbose=False):
+    """Run the cases; returns a list of dicts with the outcome of each."""
+    out = []
+    for c in cases or CASES:
+        t0 = time.time()
+        try:
+            got = c.compute()
+            ok = got == c.expected
+            error = None
+        except Exception as e:     # a failure is reported, not raised
+            got, ok, error = None, False, f"{type(e).__name__}: {e}"
+        r = {"case": c, "got": got, "passed": ok, "error": error, "seconds": time.time() - t0}
+        out.append(r)
+        if verbose:
+            print(_line(r))
+    return out
+
+
+def _line(r):
+    c = r["case"]
+    status = "ok  " if r["passed"] else "FAIL"
+    extra = "" if r["passed"] else f"   expected {c.expected!r}, got {r['got']!r} {r['error'] or ''}"
+    return f"{status} M{c.module:<2d} {c.name:<48s} {r['seconds']:5.1f}s{extra}"
+
+
+def report(results=None):
+    """A plain-text table of the results."""
+    results = results if results is not None else run()
+    lines = [_line(r) for r in results]
+    n = sum(r["passed"] for r in results)
+    lines.append(f"{n}/{len(results)} cases passed")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    print(report(run(verbose=False)))

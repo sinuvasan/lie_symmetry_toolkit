@@ -25,3 +25,8 @@ lie_symmetry_book/*.synctex.gz
 lie_symmetry_book/*.fdb_latexmk
 lie_symmetry_book/*.fls
 lie_symmetry_book/main.pdf
+
+# Python packaging output
+build/
+dist/
+*.egg-info/

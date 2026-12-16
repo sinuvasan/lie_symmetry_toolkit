@@ -17,11 +17,11 @@ Then \code{venv/bin/jupyter notebook} opens the notebooks; choose the kernel
 
 \section{Module map}
 
-\begin{center}
-\begin{tabular}{@{}lp{0.55\textwidth}@{}}
+\begin{longtable}{@{}lp{0.55\textwidth}@{}}
 \toprule
 function & purpose \\
 \midrule
+\endhead
 \code{prolong\_ode\_generator} & $\eta^{(1)},\dots,\eta^{(n)}$ for a known generator (Ch.~\ref{ch:prolongation}) \\
 \code{determining\_equations} & determining equations of $y^{(n)} = \omega$ (Ch.~\ref{ch:determining}) \\
 \code{solve\_determining\_equations} & rule-based solver for linear determining systems (Ch.~\ref{ch:solving}) \\
@@ -39,9 +39,33 @@ function & purpose \\
 \code{is\_solution} & direct substitution check of $u(x,t)$ in a PDE \\
 \code{LieAlgebra} & commutator table, derived series, centre, Killing form, radical, adjoint action (Ch.~\ref{ch:algebra}) \\
 \code{OptimalSystem} & adjoint table, optimal system of 1-dim.\ subalgebras, equivalence certificates, inequivalence proofs (Ch.~\ref{ch:optimal}) \\
+\code{euler\_lagrange} & Euler operator applied to a Lagrangian (Ch.~\ref{ch:noether}) \\
+\code{variational\_subalgebra} & which symmetries leave the action invariant \\
+\code{noether\_current} & conserved current $P$ and gauge term $B$, checked \\
+\code{noether\_symmetries} & Noether symmetries and gauge terms from $L$ alone \\
+\code{invert\_divergence} & $B$ with $\mathrm{Div}\,B = R$ (homotopy operator) \\
+\code{multipliers} & conservation-law multipliers of any system (Ch.~\ref{ch:conslaws}) \\
+\code{density\_flux} & density and flux of the law of a multiplier \\
+\code{self\_adjointness} & substitutions $v = \varphi$ for the adjoint equation \\
+\code{ibragimov\_current} & conservation law from a symmetry and $\varphi$ \\
+\code{potential\_equation} & potential equation of a law (Ch.~\ref{ch:potential}) \\
+\code{potential\_symmetries} & lifted symmetries of the potential system, classified \\
+\code{generalized\_symmetries} & characteristics $Q$ of any order (Ch.~\ref{ch:generalized}) \\
+\code{polynomial\_symmetries} & the same with a polynomial ansatz \\
+\code{kind} & point, contact or generalized \\
+\code{nonclassical\_symmetries} & nonclassical symmetries for an ansatz (Ch.~\ref{ch:nonclassical}) \\
+\code{is\_invariant\_solution} & solution of both $\Delta = 0$ and $Q = 0$? \\
+\code{is\_discrete\_symmetry} & check a point transformation (Ch.~\ref{ch:discrete}) \\
+\code{reflections} & all sign-change symmetries \\
+\code{automorphisms} & automorphisms of a Lie algebra (Hydon) \\
+\code{approximate\_symmetries} & stable symmetries of $u_t = K_0 + \varepsilon K_1$ \\
+\code{validation.report} & run the library of known results (Ch.~\ref{ch:package}) \\
+\code{hierarchy} & apply a recursion operator repeatedly (Ch.~\ref{ch:extensions}) \\
+\code{nonclassical\_symmetries\_general} & nonclassical, general coefficients \\
+\code{hydon\_discrete\_symmetries} & Hydon's method, automated \\
+\code{multi\_potential\_symmetries} & symmetries with several potentials \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}
 
 \section{Tests}
 

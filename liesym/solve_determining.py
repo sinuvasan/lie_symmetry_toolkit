@@ -510,13 +510,63 @@ class _System:
             return True
         return False
 
+    def rule_dsolve_partial(self):
+        """
+        An equation in a single unknown F(w, y1, ...) in which F is only
+        differentiated with respect to one variable w, and the coefficients
+        do not involve the other variables y: an ODE in w with the y as
+        parameters. dsolve it; the integration constants become arbitrary
+        functions of the y. (E.g. phi_v + 2 phi_vv = 0 gives
+        phi = f1(x, t) + f2(x, t) exp(-v/2).)
+        """
+        candidates = []
+        for e in self.eqs:
+            us = self.unknowns_in(e)
+            if len(us) != 1 or self.has_function_parameters(e) or self.has_parameters(e):
+                continue
+            (F,) = us
+            if len(F.args) < 2:
+                continue
+            ders = [d for d in e.atoms(sp.Derivative) if d.expr == F]
+            wrt = {v for d in ders for v, _ in d.variable_count}
+            if len(wrt) != 1:
+                continue
+            (w,) = wrt
+            others = [a for a in F.args if a != w]
+            bare = e.subs({d: sp.Dummy() for d in ders}).subs(F, sp.Dummy())
+            coeff_syms = bare.free_symbols - {w}
+            if coeff_syms & set(others):
+                continue
+            candidates.append((max(dict(d.variable_count)[w] for d in ders), e, F, w, others))
+        candidates.sort(key=lambda c: (-c[0], sp.count_ops(c[1])))
+        for _, e, F, w, others in candidates:
+            G = sp.Function("G_tmp")(w)
+            ode = e.subs(F, G).doit()
+            if ode.has(F):
+                continue
+            try:
+                sols = sp.dsolve(ode, G)
+            except (NotImplementedError, ValueError):
+                continue
+            if isinstance(sols, list):
+                continue
+            new = sols.rhs
+            cs = sorted((s for s in new.free_symbols if s.name.startswith("C")
+                         and s not in self.constants and s not in self.variables), key=str)
+            if new.has(sp.Integral) or new.has(G):
+                continue
+            new = new.subs({c: self.new_function(others) for c in cs})
+            self.substitute(F, sp.expand(new))
+            return True
+        return False
+
     # -- driver --------------------------------------------------------------
 
     def run(self, max_steps=500, verbose=False):
         rules = [self.rule_split, self.rule_constants, self.rule_sample,
                  self.rule_split_functions,
                  self.rule_integrate, self.rule_mixed, self.rule_algebraic,
-                 self.rule_dsolve]
+                 self.rule_dsolve, self.rule_dsolve_partial]
         for _ in range(max_steps):
             self.clean()
             if not self.eqs:

@@ -1,0 +1,109 @@
+\chapter{The package and its validation}
+\label{ch:package}
+\sloppy  % long file names in typewriter type
+
+The last module turns the code into a package that can be installed and
+checked, and collects the worked examples of the book into a library of
+known results that the code must reproduce.
+
+Code: the package files \code{pyproject.toml} and
+\code{liesym/\_\_init\_\_.py}; the library \code{liesym/validation.py};
+the script \code{tools/make\_api\_docs.py}. Notebook \code{15}.
+
+\section{Installing}
+
+The project is a standard Python package named \code{liesym}, version 1.0.0,
+which needs only SymPy. From the project folder:
+\begin{lstlisting}
+python3 -m venv venv
+venv/bin/pip install -e ".[test,notebooks]"
+venv/bin/python -m pytest -q
+\end{lstlisting}
+The most used names are available directly:
+\begin{lstlisting}
+from liesym import PDESystem, LieAlgebra, OptimalSystem, multipliers
+\end{lstlisting}
+
+\paragraph{One example through the whole book.} For Burgers' equation, a few
+lines give:
+\begin{itemize}
+\item its five symmetries (Chapter~\ref{ch:pdes});
+\item their commutator table, which is not solvable (Chapter~\ref{ch:algebra});
+\item five classes of one-dimensional subalgebras (Chapter~\ref{ch:optimal});
+\item the only low-order conservation law, mass (Chapter~\ref{ch:conslaws});
+\item its potential symmetries (Chapter~\ref{ch:potential}) and third-order
+  generalized symmetries (Chapter~\ref{ch:generalized}).
+\end{itemize}
+
+\section{Documentation}
+
+Every public function has a docstring that states what it computes and
+returns. \code{tools/make\_api\_docs.py} collects the signature and the first
+paragraph of each into \code{docs/API.md}; rerun it after changing a
+docstring. The theory behind each function is in the chapter that the module's
+docstring names, and Appendix~A lists the main functions by chapter.
+
+\section{The validation library}
+
+A computer-algebra result is only as good as its checks. Throughout the book
+every result was checked in three ways:
+\begin{itemize}
+\item against a hand computation in the chapter;
+\item by an independent test, for example \code{is\_symmetry} on the original
+  equation or \code{is\_invariant\_solution} on both equations;
+\item against the literature.
+\end{itemize}
+\code{liesym.validation} collects one or more such literature checks per
+module:
+\begin{center}
+\small
+\begin{tabular}{@{}rll@{}}
+\toprule
+module & case & expected \\
+\midrule
+4 & $y'' = 0$; $y''' = 0$; $y'' = y^{-3}$ & 8; 7; 3 symmetries \\
+5 & heat; Burgers; KdV; mKdV & $6 + \infty$; 5; 4; 3 \\
+8, 9 & KdV algebra; its optimal system & solvable, not nilpotent; 6 classes \\
+10 & potential KdV & 4 variational symmetries \\
+11 & KdV, multipliers of order $\le 2$ & 4 \\
+12 & $u_t = (u^{-2}u_x)_x$ & 2 potential symmetries \\
+13 & $y''' = 0$; KdV & 7 point + 3 contact; order 5 \\
+14 & Nagumo & 2 nonclassical symmetries \\
+15 & KdV; heat; $u_t = u_{xx} + \varepsilon u^2$ & $(-x,-t,u)$; Appell; 3 stable \\
+17 & five extension cases & see Chapter~\ref{ch:extensions} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each case is a \code{Case(name, module, compute, expected, source)}.
+\code{run} computes them and records failures and exceptions without
+stopping; \code{report} prints a table. The test suite runs every case, and a
+deliberately wrong case checks that a failure is really reported:
+\begin{lstlisting}
+venv/bin/python -m liesym.validation
+\end{lstlisting}
+A new result enters the library the same way: compute it, compare it with the
+literature, and add a case. From then on every change to the code is checked
+against it.
+
+\section{What the toolkit does not do}
+
+Each chapter ends with its limits. Chapter~\ref{ch:extensions} takes five of
+them further: recursion operators, nonclassical symmetries with general
+coefficients, an automated Hydon method, approximate symmetries of any order
+and several potentials; it ends with what still remains.
+The rule-based solver of Chapter~\ref{ch:solving} is the common engine. When it stops, every
+routine says so (\code{RuntimeError} with the remaining equations) rather than
+returning an incomplete answer; a polynomial ansatz is offered where one
+exists.
+
+\begin{exercise}
+Add a validation case for the Fisher equation $u_t = u_{xx} + u(1-u)$
+(two point symmetries) and run \code{report} on it.
+\end{exercise}
+
+\begin{exercise}
+Pick a worked example from a chapter that is not yet in the library, add it as
+a case, and make sure the test suite runs it.
+\end{exercise}
+
+\fussy

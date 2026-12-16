@@ -1,0 +1,142 @@
+\chapter{Potential symmetries}
+\label{ch:potential}
+
+Point symmetries act on $(x,t,u)$ through local formulas. A conservation law
+(Chapter~\ref{ch:conslaws}) gives more: a potential $v$, and with it
+symmetries that depend on $v = \int T\,dx$, so they are \emph{nonlocal} in $u$.
+These \emph{potential symmetries} were introduced by Bluman, Reid and Kumei
+\cite{BlumanReidKumei1988}; see also \cite[Ch.~4]{BlumanCheviakovAnco2010}.
+Code: \code{liesym/potential.py}; notebook \code{11}.
+
+\section{Potential systems}
+
+Let $D_tT + D_xX = 0$ be a conservation law of $\Delta = 0$, for one unknown
+$u(x,t)$. The \emph{potential system} is
+\[
+  v_x = T, \qquad v_t = -X, \qquad \Delta = 0 .
+\]
+Its compatibility condition $D_t(v_x) = D_x(v_t)$ is the conservation law, so
+every solution $u$ gives a solution $(u,v)$, with $v$ unique up to a constant;
+conversely the $u$ of any solution solves $\Delta = 0$.
+
+\begin{definition}
+A point symmetry
+$\X = \xi\partial_x + \tau\partial_t + \phi\partial_u + \psi\partial_v$ of the
+potential system is a \emph{potential symmetry} of $\Delta = 0$ if $\xi$,
+$\tau$ or $\phi$ depends on $v$.
+\end{definition}
+
+Such an $\X$ maps solutions of $\Delta = 0$ to solutions, but the new $u$ at
+a point depends on the integral of $T$: no point transformation of $(x,t,u)$
+does that. If $\xi,\tau,\phi$ do not involve $v$, then $(\xi,\tau,\phi)$ is an
+ordinary point symmetry of $\Delta = 0$; if they all vanish, $\X = \psi\partial_v$
+only shifts $v$.
+
+\paragraph{The potential equation.} If $T = T(x,t,u)$ and $v_x = T$ can be
+solved, $u = g(x,t,v_x)$, the potential system is equivalent to the single
+equation
+\[
+  v_t = -X\big|_{u = g} .
+\]
+For $T = u$, simply $u = v_x$. Its point symmetries $(\xi,\tau,\psi)(x,t,v)$
+are found by the Module~5 machinery. The $u$-component follows from the
+characteristics $Q_v = \psi - \xi v_x - \tau v_t$ and $Q_u = \phi - \xi u_x -
+\tau u_t$: linearising $v_x - T = 0$ gives $D_xQ_v = T_u\,Q_u$, so
+\begin{equation}\label{eq:liftphi}
+  \phi = \frac{D_xQ_v}{T_u} + \xi u_x + \tau u_t ,
+\end{equation}
+evaluated with $v_x = T$, $v_t = -X$ and $\Delta = 0$. For a point symmetry of
+the potential system the $u_x$, $u_t$ terms cancel.
+
+\section{Hand examples}
+
+\paragraph{Burgers.} $u_t = u_{xx} + uu_x$ has the law $T = u$,
+$X = -u_x - \frac12u^2$, and the potential equation
+\[
+  v_t = v_{xx} + \tfrac12 v_x^2 .
+\]
+With $v = 2\log w$ this becomes the heat equation $w_t = w_{xx}$ (the
+Hopf--Cole transformation). The superposition symmetries $f\partial_w$,
+$f_t = f_{xx}$, change $v$ by $2f/w$, so the potential equation has the
+symmetries $\psi = f\,e^{-v/2}$. By \eqref{eq:liftphi} with $\xi = \tau = 0$,
+$\phi = D_x(fe^{-v/2}) = (f_x - \frac12uf)\,e^{-v/2}$. This depends on $v$, so
+it is nonlocal in $u$.
+
+\paragraph{The projective symmetry.} The potential equation also has
+$\xi = tx$, $\tau = t^2$, $\psi = -t - \frac12x^2$. Then
+$Q_v = -t - \frac12x^2 - txv_x - t^2v_t$, and \eqref{eq:liftphi} gives
+$\phi = -x - tu$: the projective symmetry of Burgers itself, a point symmetry.
+
+\section{Results}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+equation, law & finite generators & infinite part \\
+\midrule
+Burgers, $T = u$ & 5 point, $\partial_v$ & potential (Hopf--Cole) \\
+$u_t = (u^{-2}u_x)_x$, $T = u$ & 3 point, $\partial_v$, \textbf{2 potential} & potential \\
+KdV, $T = u$ & 4 point, $\partial_v$ & none \\
+heat, $T = u$ & 4 point, 2 potential & point (superposition) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Nonlinear diffusion.} For $u_t = (u^{-2}u_x)_x$ the code finds
+\[
+  xv\,\partial_x - u(ux + v)\,\partial_u - 2t\,\partial_v ,\quad
+  x(2t + v^2)\,\partial_x - 4t^2\partial_t - u(6t + 2uvx + v^2)\,\partial_u - 4tv\,\partial_v ,
+\]
+and $F(t,v)\,\partial_x - u^2F_v\,\partial_u$ with $F_t = F_{vv}$. This is the
+example of \cite{BlumanReidKumei1988}. The infinite family shows that the
+equation is linearised by a nonlocal change of variables in which $v$ becomes
+an independent variable. The first generator is not a point symmetry of the
+equation, as the code confirms, but it is one of the potential system.
+
+\paragraph{KdV and the heat equation.} For KdV the potential (mass) law gives
+nothing new. For the heat equation, $v$ also solves the heat equation, and the
+Galilean and projective symmetries of the $v$-equation lift with a $-\frac12v$
+term in $\phi$. They are nonlocal, but only because the equation is linear:
+adding a multiple of the solution $v$ to $u$ is superposition.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.potential import potential_equation, potential_symmetries
+P, g = potential_equation(burgers, u, -u_x - u**2/2)   # v_t = v_xx + v_x**2/2, u = v_x
+found, infinite = potential_symmetries(burgers, u, -u_x - u**2/2)
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{check\_law} tests $D_tT + D_xX = 0$ on solutions;
+  \code{potential\_equation} solves $v_x = T$ for $u$ and builds the potential
+  equation; \code{potential\_system} builds the full system in $(u,v)$.
+\item \code{lift} computes $\phi$ by \eqref{eq:liftphi}.
+\item \code{potential\_symmetries} lifts every symmetry of the potential
+  equation, checks it on the potential system, labels it \code{potential},
+  \code{point} (then checked on $\Delta = 0$ as well) or \code{trivial}, and
+  lifts the infinite part.
+\end{itemize}
+
+The Module~4 solver gained one rule for this chapter: an equation in one
+unknown $F(w,y_1,\dots)$ that differentiates $F$ only in $w$, with coefficients
+free of the $y$'s, is solved as an ODE in $w$, and its constants become
+arbitrary functions of the $y$'s. This settles equations such as
+$\psi_v + 2\psi_{vv} = 0$ from potential Burgers.
+
+\paragraph{Limits.} One equation in $u(x,t)$; a density $T(x,t,u)$ that can be
+solved for $u$; only point symmetries of the potential equation. Each
+conservation law gives its own potential system, and several potentials can
+be combined; neither is automated here.
+
+\begin{exercise}
+Check by hand that $xv\,\partial_x - u(ux + v)\,\partial_u - 2t\,\partial_v$ leaves
+$v_x = u$, $v_t = u^{-2}u_x$ invariant. Why is it not a point symmetry of
+$u_t = (u^{-2}u_x)_x$?
+\end{exercise}
+
+\begin{exercise}
+For KdV, $u_t + uu_x + u_{xxx} = 0$, with $T = u$, find the potential equation and
+check with \eqref{eq:liftphi} that its scaling $x\partial_x + 3t\partial_t - v\partial_v$
+lifts to the KdV scaling $\phi = -2u$.
+\end{exercise}

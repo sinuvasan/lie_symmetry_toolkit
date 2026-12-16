@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liesym"
+version = "1.0.0"
+description = "Lie symmetry analysis of differential equations with SymPy"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["sympy>=1.12"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+notebooks = ["jupyter", "ipykernel", "numpy", "matplotlib"]
+
+[tool.setuptools]
+packages = ["liesym"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -13,6 +13,7 @@ literature. This book collects those lessons. Each chapter corresponds to one
 module of the syllabus and to one Jupyter notebook in \code{notebooks/}:
 
 \begin{center}
+\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llll@{}}
 \toprule
 Chapter & Topic & Code & Notebook \\
@@ -27,6 +28,15 @@ Chapter & Topic & Code & Notebook \\
 7 & Group-invariant solutions & \code{invariant\_solutions.py} & \code{06} \\
 8 & Lie algebra structure & \code{algebra.py} & \code{07} \\
 9 & Optimal systems & \code{optimal\_system.py} & \code{08} \\
+10 & Noether's theorem & \code{noether.py} & \code{09} \\
+11 & Multipliers, self-adjointness & \code{conservation\_laws.py} & \code{10} \\
+12 & Potential symmetries & \code{potential.py} & \code{11} \\
+13 & Contact, generalized symmetries & \code{generalized.py} & \code{12} \\
+14 & Nonclassical symmetries & \code{nonclassical.py} & \code{13} \\
+15 & Discrete, approximate symmetries & \code{discrete.py}, & \code{14} \\
+   & & \code{approximate.py} & \\
+16 & Package and validation & \code{validation.py} & \code{15} \\
+-- & Extensions (Chapter~17) & \code{recursion.py}, others & \code{16} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -39,7 +49,7 @@ results to test the code against.
 
 \section*{The syllabus}
 
-The full plan has sixteen modules; this edition covers the first nine.
+The full plan has sixteen modules; this edition covers all of them, and Chapter~17 extends five of them.
 \begin{enumerate}
 \item One-parameter Lie groups and infinitesimal generators.
 \item Prolongation formula and jet space.
@@ -61,7 +71,8 @@ The full plan has sixteen modules; this edition covers the first nine.
 
 \section*{Building this book}
 
-From the \code{lie\_symmetry\_book/} folder run \code{latexmk main.tex}; the
-PDF appears in \code{build/main.pdf}. Appendix~\ref{app:source} reads the
+{\sloppy
+Run \code{latexmk main.tex} in the folder \code{lie\_symmetry\_book/}.
+The PDF appears in \code{build/main.pdf}. Appendix~\ref{app:source} reads the
 current source files of the package directly, so the printed code is always
-the code in the repository.
+the code in the repository.\par}

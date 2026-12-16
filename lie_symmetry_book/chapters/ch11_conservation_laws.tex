@@ -1,0 +1,181 @@
+\chapter{Conservation laws without a Lagrangian}
+\label{ch:conslaws}
+
+Noether's theorem (Chapter~\ref{ch:noether}) needs a Lagrangian. Many
+equations have none in their natural variables: the heat and Burgers
+equations, KdV in $u$, systems of balance laws. This chapter gives two ways
+around that. The \emph{multiplier method} finds the conservation laws of any
+system directly \cite{AncoBluman1997,BlumanCheviakovAnco2010}; \emph{nonlinear
+self-adjointness} restores a link between symmetries and conservation laws
+\cite{Ibragimov2007,Ibragimov2011}. See also \cite[§4.3]{Olver1986}.
+Code: \code{liesym/conservation\_laws.py}; notebook \code{10}.
+
+\section{Conservation laws and multipliers}
+
+A \emph{conservation law} of $\Delta = 0$ is a current $P$ with $\mathrm{Div}\,P = 0$
+on solutions; for $(x,t)$ this is $D_tT + D_xX = 0$ with density $T$ and flux
+$X$. It is \emph{trivial} if $P$ vanishes on solutions or $\mathrm{Div}\,P \equiv 0$
+identically; such laws say nothing, and laws differing by a trivial one are
+\emph{equivalent}.
+
+\begin{theorem}[Characteristic form]
+Up to equivalence, every conservation law of a (normal) system can be
+written as an identity on the jet space
+\[
+  \mathrm{Div}\,P = \sum_b \Lambda_b\,\Delta_b ,
+\]
+with multipliers $\Lambda_b$ that depend only on $x$, $u$ and derivatives that
+are not derivatives of the leading terms.
+\end{theorem}
+
+Since the Euler operator annihilates exactly the divergences
+(Theorem~\ref{thm:nulllagrangian}), multipliers are characterised by
+\begin{equation}\label{eq:multiplier}
+  E_a\Big(\sum_b\Lambda_b\Delta_b\Big) \equiv 0 \qquad\text{for all } a .
+\end{equation}
+This is a \emph{linear} system for $\Lambda$. Choosing which derivatives
+$\Lambda$ may depend on, it splits in the remaining jet coordinates into an
+overdetermined system, solved exactly like the symmetry determining
+equations. No Lagrangian and no symmetry are needed. Given $\Lambda$, the flux
+$P$ follows by inverting the divergence (Chapter~\ref{ch:noether}).
+
+For an evolution equation $u_t = K$ the multiplier of a density $T$ is
+$\Lambda = E_u(T)$; two densities give equivalent laws iff their $E_u$ agree,
+and $T$ is trivial iff $E_u(T) = 0$.
+
+\section{Hand examples}
+
+\paragraph{Burgers.} $\Delta = u_t - u_{xx} - uu_x$ and $\Lambda = \Lambda(x,t,u)$. With
+$E_u = \partial_u - D_x\partial_{u_x} - D_t\partial_{u_t} + D_x^2\partial_{u_{xx}}$,
+\[
+  E_u(\Lambda\Delta) = -2\Lambda_u\,u_{xx} - \Lambda_{uu}\,u_x^2 - 2\Lambda_{xu}\,u_x
+  + u\,\Lambda_x - \Lambda_t - \Lambda_{xx} .
+\]
+The $u_{xx}$-coefficient gives $\Lambda_u = 0$, the $u$-coefficient $\Lambda_x = 0$,
+and then $\Lambda_t = 0$. So $\Lambda = 1$ is the only multiplier of this form:
+\[
+  D_t(u) + D_x\big(-u_x - \tfrac12u^2\big) = \Delta ,
+\]
+conservation of mass. (The code confirms that allowing $u_x$, $u_{xx}$ adds
+nothing.)
+
+\paragraph{The heat equation.} For $\Delta = u_t - u_{xx}$ the same computation
+gives $\Lambda = f(x,t)$ with $f_t + f_{xx} = 0$: every solution of the
+\emph{adjoint} equation is a multiplier, and
+$f\Delta = D_t(fu) + D_x(f_xu - fu_x)$. Infinitely many conservation laws.
+
+\section{Results}
+
+\paragraph{KdV.} With $\Lambda(x,t,u,u_x,u_{xx})$ the code finds exactly four
+multipliers:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$\Lambda$ & density $T$ & meaning \\
+\midrule
+$1$ & $u$ & mass \\
+$u$ & $\frac12u^2$ & momentum \\
+$\frac12u^2 + u_{xx}$ & $\frac16u^3 + \frac12uu_{xx} \sim \frac16u^3 - \frac12u_x^2$ & energy \\
+$tu - x$ & $\frac12tu^2 - xu$ & Galilean (centre of mass) \\
+\bottomrule
+\end{tabular}
+\end{center}
+These are the laws Noether's theorem gave through the potential $v$
+(Chapter~\ref{ch:noether}), now found directly in $u$.
+
+\paragraph{The wave equation and shallow water.} When the multipliers form a
+large or infinite family the general solver may stop. A polynomial ansatz
+for $\Lambda$ (\code{polynomial\_multipliers}) reduces \eqref{eq:multiplier} to
+linear algebra. For $u_{tt} = u_{xx}$ with $\Lambda$ quadratic in
+$(x,t,u,u_x,u_t)$ it gives eleven multipliers, among them $u_t$ (energy),
+$u_x$ (momentum), $tu_x + xu_t$ (Lorentz boost) and $tu_t + xu_x$ (scaling). For
+the shallow-water system $h_t + (hw)_x = 0$, $w_t + ww_x + h_x = 0$ it gives
+five, including mass $h$, momentum $hw$ and energy $\frac12h(h + w^2)$ with
+flux $\frac12hw(2h + w^2)$.
+
+\section{Nonlinear self-adjointness}
+
+For a single equation $F = 0$ the \emph{adjoint equation} is
+\[
+  F^*[u,v] = E_u(vF) = 0 ,
+\]
+with a new dependent variable $v$; $\mathcal L = vF$ is a \emph{formal
+Lagrangian} for the pair $F = 0$, $F^* = 0$.
+
+\begin{definition}[Ibragimov]
+$F = 0$ is \emph{nonlinearly self-adjoint} if $F^*[u,\varphi] = 0$ on solutions
+of $F = 0$ for some $\varphi(x,u) \ne 0$; \emph{strictly self-adjoint} if
+$\varphi = u$ works.
+\end{definition}
+
+\begin{theorem}[Ibragimov]
+If $\varphi$ is such a substitution and $\X$ a symmetry with characteristic $W$,
+then the Lagrange identity
+\[
+  v\,\ell_F[W] - W\,F^*[v] = \mathrm{Div}\,C ,
+\]
+where $\ell_F[W] = \sum_J D_J(W)\,\partial F/\partial u_J$ is the linearisation,
+gives at $v = \varphi$ a conserved current $C$.
+\end{theorem}
+
+Indeed on solutions $\ell_F[W] = 0$ ($W$ is a symmetry) and $F^*[u,\varphi] = 0$.
+
+\paragraph{KdV.} $F = u_t + uu_x + u_{xxx}$ has $F^* = -(v_t + uv_x + v_{xxx})$, so
+$F^*[u,u] = -F$: KdV is strictly self-adjoint. The code also finds $\varphi = 1$
+and $\varphi = tu - x$. With $\varphi = u$:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+symmetry & conservation law (by its multiplier) \\
+\midrule
+$\partial_x$, $\partial_t$ & trivial \\
+$t\partial_x + \partial_u$ & $\Lambda = 1$: mass \\
+$x\partial_x + 3t\partial_t - 2u\partial_u$ & $\Lambda = -3u$: momentum \\
+\bottomrule
+\end{tabular}
+\end{center}
+So Ibragimov's construction is cheap but must be followed by a triviality
+check. The multipliers that equal some $\varphi$ are no coincidence: a
+multiplier is an \emph{adjoint symmetry} (a solution of the adjoint
+linearised equation on solutions) that in addition satisfies the Helmholtz
+conditions \cite{BlumanCheviakovAnco2010}.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.conservation_laws import multipliers, density_flux
+basis, infinite = multipliers(kdv, order=2)    # [(1,), (u,), (t*u - x,), (u**2/2 + u_xx,)]
+density_flux(kdv, (u,))                        # (u**2/2, u**3/3 + u*u_xx - u_x**2/2)
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{multiplier\_determining\_equations} builds
+  \eqref{eq:multiplier} with unknown functions $\Lambda_b$ of $x$, $u$ and the
+  parametric derivatives up to the requested order, and splits it;
+  \code{multipliers} solves it with the Module~4 solver, returning a basis and
+  any infinite part (as for the heat equation).
+\item \code{polynomial\_multipliers} solves \eqref{eq:multiplier} for a
+  polynomial ansatz by linear algebra and checks each result.
+\item \code{conservation\_law} inverts $\mathrm{Div}\,P = \Lambda\Delta$ with the
+  homotopy operator; \code{density\_flux} reduces the density on solutions and
+  recomputes the flux, checking $D_tT + D_xX = 0$ on solutions.
+\item \code{formal\_adjoint}, \code{self\_adjointness} (substitutions
+  $\varphi(x,t,u)$, found with the same solver), \code{ibragimov\_current},
+  \code{characteristic\_of\_density} and \code{is\_trivial\_density}.
+\end{itemize}
+
+\paragraph{Limits.} The general solver handles multipliers depending on a few
+variables; otherwise the polynomial ansatz is complete only within its
+degree. Self-adjointness is implemented for one equation;
+\code{density\_flux} expects an evolution system in $(x,t)$.
+
+\begin{exercise}
+Show by hand that $\Lambda = u_t$ is a multiplier for $u_{tt} = u_{xx}$ and find
+the energy density. Compare with \code{conservation\_law}, whose flux may differ
+by a trivial current.
+\end{exercise}
+
+\begin{exercise}
+Find the multipliers $\Lambda(x,t,u,u_x)$ of the nonlinear diffusion
+equation $u_t = (u^2u_x)_x$. (The code finds $1$ and $x$.)
+\end{exercise}

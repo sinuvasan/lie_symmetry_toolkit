@@ -1,0 +1,200 @@
+\chapter{Noether's theorem}
+\label{ch:noether}
+
+When a differential equation is the Euler--Lagrange equation of a variational
+problem, symmetries of the variational problem produce conservation laws:
+time translation gives energy, space translation momentum, rotation angular
+momentum. This is Noether's theorem (1918). Only some symmetries of the
+equation qualify --- those that leave the action invariant up to a boundary
+term. Reference: \cite[§4.4, §5.3]{Olver1986}, \cite[§5.2]{BlumanKumei1989}.
+Code: \code{liesym/noether.py}; notebook \code{09}.
+
+\section{The Euler operator}
+
+Let $L(x, u, u_J)$ be a Lagrangian on the jet space ($x = (x^1,\dots,x^p)$,
+$u = (u^1,\dots,u^q)$). The \emph{Euler operator} is
+\[
+  E_a(L) = \sum_J (-D)_J\,\frac{\partial L}{\partial u^a_J}
+  = \frac{\partial L}{\partial u^a} - D_i\frac{\partial L}{\partial u^a_i}
+  + D_iD_j\frac{\partial L}{\partial u^a_{ij}} - \cdots
+\]
+and $E_a(L) = 0$ are the Euler--Lagrange equations of $\int L\,dx$.
+
+\begin{theorem}\label{thm:nulllagrangian}
+$E_a(F) \equiv 0$ for all $a$ if and only if $F = \mathrm{Div}\,B$ for some
+$B = (B^1,\dots,B^p)$.
+\end{theorem}
+
+One direction is integration by parts; the other is proved with the
+\emph{homotopy operator}, which also constructs $B$ \cite[§5.4]{Olver1986}.
+The theorem gives a mechanical test for ``is this a total divergence?''.
+
+\section{Variational symmetries}
+
+\begin{definition}
+A point symmetry $\X = \xi^i\partial_{x^i} + \phi^a\partial_{u^a}$ is a
+\emph{variational} (or \emph{divergence}) symmetry of $L$ if
+\begin{equation}\label{eq:variational}
+  \mathrm{pr}\,\X(L) + L\,\mathrm{Div}\,\xi = \mathrm{Div}\,B
+\end{equation}
+for some $B$. ($\mathrm{Div}\,\xi = D_i\xi^i$ accounts for the change of the
+volume element $dx$.)
+\end{definition}
+
+By Theorem~\ref{thm:nulllagrangian}, $\X$ is variational iff the Euler
+operators of the left side of \eqref{eq:variational} vanish. Variational
+symmetries are symmetries of the Euler--Lagrange equations, but not
+conversely. Since \eqref{eq:variational} is linear in $\X$, the variational
+symmetries form a subalgebra.
+
+\section{Noether's theorem}
+
+Write $Q^a = \phi^a - \xi^iu^a_i$ (the characteristic, Chapter~\ref{ch:pdes}).
+Then $\mathrm{pr}\,\X = \mathrm{pr}\,\mathbf v_Q + \xi^iD_i$, and integrating
+$\mathrm{pr}\,\mathbf v_Q(L)$ by parts,
+\[
+  \mathrm{pr}\,\mathbf v_Q(L) = Q^a E_a(L) + \mathrm{Div}\,A .
+\]
+For a first-order Lagrangian $A^i = Q^a\,\partial L/\partial u^a_i$; for second
+order
+\[
+  A^i = Q^a\Big(\frac{\partial L}{\partial u^a_i} - D_jL^{a,ij}\Big) + D_j(Q^a)\,L^{a,ij},
+\]
+with $L^{a,ij} = \partial L/\partial u^a_{ij}$ for $i = j$ and half of it for $i \ne j$.
+Combining with \eqref{eq:variational}:
+
+\begin{theorem}[Noether]
+If $\X$ is a variational symmetry with \eqref{eq:variational}, then
+\[
+  P^i = \xi^iL - B^i + A^i \quad\text{satisfies}\quad \mathrm{Div}\,P = -Q^aE_a(L),
+\]
+so $\mathrm{Div}\,P = 0$ on every solution of the Euler--Lagrange equations.
+\end{theorem}
+
+For an ODE ($p = 1$), $P$ is a \emph{first integral}: $dP/dt = 0$ on
+solutions. For an evolution in $(x,t)$, $P^t$ is a conserved \emph{density}
+and $P^x$ its \emph{flux}: $\partial_tP^t + \partial_xP^x = 0$, so
+$\int P^t\,dx$ is constant when the flux vanishes at infinity.
+
+\section{Examples by hand}
+
+\paragraph{Free particle.} $L = \frac12\dot q^2$, $E(L) = -\ddot q$.
+\begin{itemize}
+\item Time translation $\partial_t$: $\xi = 1$, $Q = -\dot q$, $\mathrm{pr}\,\X(L) = 0$,
+  $B = 0$, $P = L + Q\dot q = -\frac12\dot q^2$: minus the energy.
+\item Galilean boost $t\partial_q$: $Q = t$, $\mathrm{pr}\,\X(L) = \dot q\,D_t(t) = D_tq$,
+  so $B = q$ and $P = t\dot q - q$: the centre-of-mass law.
+\item Projective $t^2\partial_t + tq\partial_q$: $B = \frac12q^2$ and
+  $P = -\frac12(q - t\dot q)^2$.
+\end{itemize}
+Of the eight point symmetries of $\ddot q = 0$ exactly five are variational
+(the code confirms this); $q\partial_q$, $q\partial_t$ and $qt\,\partial_t + q^2\partial_q$ are not.
+The harmonic oscillator $L = \frac12(\dot q^2 - q^2)$ also has five, among them
+$\sin t\,\partial_q$ and $\cos t\,\partial_q$ with first integrals
+$\dot q\sin t - q\cos t$ and $\dot q\cos t + q\sin t$.
+
+\paragraph{The wave equation.} $L = \frac12(u_t^2 - u_x^2)$. Time translation
+gives density $-\frac12(u_t^2 + u_x^2)$ and flux $u_tu_x$ --- the energy law
+$\partial_t\frac12(u_t^2+u_x^2) = \partial_x(u_tu_x)$. Space translation gives
+momentum $-u_tu_x$; the Lorentz boost $t\partial_x + x\partial_t$ and the scaling
+$x\partial_x + t\partial_t$ are also variational (in $1+1$ dimensions $L$ has
+weight $-2$, cancelling $\mathrm{Div}\,\xi = 2$).
+
+\paragraph{KdV.} $u_t + uu_x + u_{xxx} = 0$ is not an Euler--Lagrange equation
+in $u$, but with the potential $u = v_x$,
+\[
+  L = \tfrac12v_xv_t + \tfrac16v_x^3 - \tfrac12v_{xx}^2, \qquad
+  E(L) = -(v_{xt} + v_xv_{xx} + v_{xxxx}),
+\]
+which is $-D_x$ of KdV. The translations in $v$, $x$, $t$ give the densities
+$\frac u2$, $-\frac{u^2}{2}$, $\frac{u^3}{6} - \frac{u_x^2}{2}$: mass, momentum and
+energy. The Galilean boost $t\partial_x + x\partial_v$ needs the gauge term
+$B = (0, \frac v2)$ and gives $\frac{d}{dt}\int (xu - \frac t2u^2)\,dx = 0$: the
+centre of mass moves uniformly. The scaling $x\partial_x + 3t\partial_t - v\partial_v$
+is a symmetry but multiplies $L\,dx\,dt$ by a factor, so it is not variational
+and yields no conservation law.
+
+\section{Finding Noether symmetries from $L$}
+
+\code{variational\_subalgebra} needs the point symmetries first.
+\code{noether\_symmetries} starts from $L$ alone: it solves
+\eqref{eq:variational} for $\xi^i(x,u)$, $\phi^a(x,u)$ and the gauge $B$
+together.
+
+\paragraph{ODEs.} $B$ is an unknown function of $t$, $q$ (and, for a
+Lagrangian of order $n$, derivatives up to order $n-1$). The left side minus
+$D_tB$ is polynomial in the highest derivatives, so it splits into a
+\emph{linear} determining system, solved by the Module~4 solver. For the free
+particle and $t\partial_q$ ($\xi = 0$, $\phi = t$):
+\[
+  \mathrm{pr}\,\X(L) = \dot q\,D_t(t) = \dot q = D_tq, \qquad\text{so } B = q .
+\]
+The solver finds exactly this, together with the other four variational
+symmetries and their gauges ($B = \frac12q^2$ for the projective one).
+Solutions with $\X = 0$ and $B$ constant are pure gauge and are dropped.
+
+\paragraph{PDEs.} An unknown vector $B$ would bring in every divergence-free
+field as spurious freedom. Instead the code uses
+Theorem~\ref{thm:nulllagrangian}: it requires
+$E_a\big(\mathrm{pr}\,\X(L) + L\,\mathrm{Div}\,\xi\big) = 0$, a linear system in
+$\xi, \phi$ alone, and afterwards computes $B$ with
+\code{invert\_divergence}. For potential KdV this gives the two translations,
+the Galilean boost with $B = (0, \frac v2)$, and the infinite family
+$f(t)\partial_v$ (which contains the mass); the scaling is correctly absent.
+
+\begin{lstlisting}
+from liesym.noether import noether_symmetries
+found, infinite = noether_symmetries(j, L)    # L = q_t**2/2
+# (0, t) with gauge (q,);  (t**2, q*t) with gauge (q**2/2,);  ...
+\end{lstlisting}
+
+Every result is checked with \code{is\_variational}. As everywhere, the
+answer is complete when the Module~4 solver solves the system completely.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.noether import variational_subalgebra, noether_current, is_conservation_law
+S = PDESystem([t], [q]); j = S.jet
+S.set_equations({j.d(q, t, t): 0})
+L = j.d(q, t)**2 / 2
+len(variational_subalgebra(j, L, S.symmetries()[0]))     # 5
+noether_current(j, L, (0, t))      # {'P': [-q + q_t*t], 'B': [q], 'Q': [t]}
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{euler\_operator}, \code{euler\_lagrange}, \code{divergence},
+  \code{prolong\_apply} (with $\phi^a_J = D_JQ^a + \xi^iu^a_{J+i}$), and
+  \code{characteristic} work on the \code{Jet} of Chapter~\ref{ch:pdes}; ODEs
+  are the case of one independent variable.
+\item \code{is\_variational} computes the left side $R$ of
+  \eqref{eq:variational} and tests $E_a(R) = 0$.
+\item \code{variational\_subalgebra} solves this linear condition for the
+  combinations $\sum c_k\X_k$ of a given basis, then checks each result.
+\item \code{invert\_divergence} finds $B$ with $\mathrm{Div}\,B = R$: for ODEs by
+  peeling off the highest derivative repeatedly; for PDEs by the homotopy
+  operator. The answer is checked.
+\item \code{noether\_current} returns $P$, $B$, $Q$, using the formula for $A$
+  above (order $\le 2$) or, for higher order, a homotopy inversion of
+  $-Q\cdot E(L)$. It checks $\mathrm{Div}\,P + Q\cdot E(L) = 0$ \emph{identically},
+  and \code{is\_conservation\_law} checks $\mathrm{Div}\,P = 0$ on solutions.
+\end{itemize}
+
+\paragraph{Limits.} The Lagrangian is an input: the code does not find one. \code{noether\_symmetries} looks for point symmetries only, with $\xi, \phi$ independent of derivatives.
+Only point symmetries are used, and the conservation laws need not be
+independent or non-trivial in general. Both restrictions are lifted in
+Module~11 (multipliers, for any equation) and Module~13 (generalized
+symmetries, which give KdV's infinitely many conservation laws).
+
+\begin{exercise}
+For $L = \frac12(\dot q_1^2 + \dot q_2^2) + 1/r$, $r = \sqrt{q_1^2 + q_2^2}$, verify by
+hand that the rotation $-q_2\partial_{q_1} + q_1\partial_{q_2}$ gives the angular
+momentum $q_1\dot q_2 - q_2\dot q_1$, and confirm with \code{noether\_current}.
+\end{exercise}
+
+\begin{exercise}
+For the nonlinear Schr\"odinger equation in real form ($\psi = u + iv$),
+$L = \frac12(uv_t - vu_t) - \frac12(u_x^2 + v_x^2) + \frac14(u^2+v^2)^2$, show that the
+phase rotation $-v\partial_u + u\partial_v$ gives the density $\frac12|\psi|^2$, and that
+the scaling $x\partial_x + 2t\partial_t - u\partial_u - v\partial_v$ is not variational.
+\end{exercise}

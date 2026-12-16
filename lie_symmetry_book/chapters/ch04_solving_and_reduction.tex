@@ -1,4 +1,4 @@
-\chapter{Solving the determining equations; canonical coordinates; reduction of order}
+\chapter[Solving determining equations; reduction of order]{Solving the determining equations; canonical coordinates; reduction of order}
 \label{ch:solving}
 
 This chapter completes the Lie method for a single ODE: solve the
@@ -176,8 +176,8 @@ $y/x - x^2/2 = C$.
 \end{example}
 
 \begin{example}[homogeneous]
-$y' = (x^2+y^2)/(xy)$ admits the scaling $x\partial_x + y\partial_y$, and
-\code{solve\_first\_order\_by\_symmetry} returns $\ln x - \frac{y^2}{2x^2} = C$.
+$y' = (x^2+y^2)/(xy)$ admits the scaling $x\partial_x + y\partial_y$. The
+function \code{solve\_first\_order\_by\_symmetry} returns $\ln x - \frac{y^2}{2x^2} = C$.
 \end{example}
 
 \begin{exercise}

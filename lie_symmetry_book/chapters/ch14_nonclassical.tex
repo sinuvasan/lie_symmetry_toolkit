@@ -1,0 +1,119 @@
+\chapter{Nonclassical symmetries}
+\label{ch:nonclassical}
+
+A Lie point symmetry maps \emph{every} solution to a solution. To find
+invariant solutions (Chapter~\ref{ch:invariant}) less is needed: the symmetry
+condition only has to hold on the solutions that are themselves invariant.
+This is the \emph{nonclassical method} of Bluman and Cole (1969); see
+\cite{BlumanCheviakovAnco2010}. It can give reductions and exact solutions
+that no classical symmetry gives \cite{NucciClarkson1992}.
+
+Code: \code{liesym/nonclassical.py}; notebook \code{13}.
+
+\section{The method}
+
+Let $\Delta = u_t - K(x,t,u,u_x,\dots,u_n) = 0$ and
+$\X = \xi\partial_x + \tau\partial_t + \phi\partial_u$ with $\tau \ne 0$; divide by
+$\tau$ so that $\tau = 1$. Solutions invariant under $\X$ satisfy the
+\emph{invariant surface condition}
+\[
+  Q = \phi - \xi u_x - u_t = 0 .
+\]
+
+\begin{definition}
+$\X$ is a \emph{nonclassical} (or \emph{conditional}) symmetry of $\Delta = 0$
+if $\mathrm{pr}\,\X(\Delta) = 0$ whenever $\Delta = 0$ and $Q = 0$.
+\end{definition}
+
+On the joint set $u_t = \phi - \xi u_x$, and the equation gives $u_n$ in terms of
+lower derivatives. After substituting, the condition depends on
+$x,t,u,u_x,\dots,u_{n-1}$ and splits into the determining equations.
+
+\begin{itemize}
+\item They are \emph{nonlinear} in $(\xi,\phi)$, because $Q$ contains $\xi$ and
+  $\phi$. There is no superposition, and no Lie algebra structure.
+\item Every classical symmetry with $\tau \ne 0$, divided by $\tau$, is a
+  solution. The others are new.
+\item The case $\tau = 0$, $\xi = 1$ is a ``no-go'' case. Its determining
+  equation is equivalent to the original equation, so it is not easier to
+  solve.
+\end{itemize}
+
+\section{Hand example: the Nagumo equation}
+
+For $u_t = u_{xx} + u(1-u)(u-a)$ (the FitzHugh--Nagumo equation) the only
+classical symmetries are the translations. Look for nonclassical symmetries
+with $\xi(u)$, $\phi(u)$. The coefficients of $u_x^3$, $u_x^2$, $u_x$ and $1$ give:
+\begin{enumerate}
+\item $\xi_{uu} = 0$, so $\xi = \alpha u + \beta$;
+\item $\phi_{uu} = -2\xi\xi_u$, so
+  $\phi = -\frac13\alpha^2u^3 - \alpha\beta u^2 + \gamma u + \delta$;
+\item $\alpha\,[\,3u^3 - 3(1+a)u^2 + 3au + 2\phi\,] = 0$;
+\item an equation that, for $\xi, \phi$ independent of $(x,t)$, involves only $\phi$ and $\phi_u$.
+\end{enumerate}
+If $\alpha = 0$, the last equation forces $\phi = 0$: a translation. If
+$\alpha \ne 0$, (3) gives $\phi = -\frac32u(u-1)(u-a)$. Comparing with (2) gives
+$\alpha^2 = \frac92$ and $\alpha\beta = -\frac32(1+a)$:
+\[
+  \xi = \pm\frac{\sqrt2}{2}\,(3u - 1 - a), \qquad \phi = -\frac32\,u(u-1)(u-a) ,
+\]
+and (4) holds identically. These are new. For $a = \frac13$ the solution
+\[
+  u = \frac{a e^{\theta_1} + e^{\theta_2}}{1 + e^{\theta_1} + e^{\theta_2}},\qquad
+  \theta_1 = \frac{ax}{\sqrt2} + \Big(\frac{a^2}2 - a\Big)t,\quad
+  \theta_2 = \frac{x}{\sqrt2} + \Big(\frac12 - a\Big)t ,
+\]
+describes two fronts that merge into one. It satisfies the invariant surface condition of
+the ``$+$'' symmetry (checked by the code), but it is not a travelling wave, so
+no classical reduction gives it.
+
+\section{Results}
+
+With $\xi$ linear and $\phi$ cubic in $u$ (constant coefficients):
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+equation & nonclassical symmetries \\
+\midrule
+Nagumo $u_t = u_{xx} + u(1-u)(u-a)$ & translation; the two above \\
+Huxley $u_t = u_{xx} + u^2(1-u)$ & translation; $\xi = \pm\frac{\sqrt2}{2}(3u - 1)$ \\
+Fisher $u_t = u_{xx} + u(1-u)$ & translation only \\
+\bottomrule
+\end{tabular}
+\end{center}
+The Huxley line is the case $a = 0$ of Nagumo.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.nonclassical import nonclassical_symmetries, polynomial_ansatz
+xi, cx = polynomial_ansatz(u, 1, 'p'); phi, cp = polynomial_ansatz(u, 3, 'q')
+nonclassical_symmetries(nagumo, xi, phi, cx + cp)
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{nonclassical\_condition} computes $\mathrm{pr}\,\X(\Delta)$ with
+  $\tau = 1$ and reduces it with $u_t = \phi - \xi u_x$ (first, and for every
+  derivative of $u_t$) and the equation solved for $u_n$. The function
+  \code{nonclassical\_\allowbreak determining\_\allowbreak equations}
+  splits it into the determining equations.
+\item \code{nonclassical\_symmetries} substitutes an ansatz, splits in all
+  variables, solves the polynomial system with \code{sp.solve}, checks each
+  solution and marks the classical ones (\code{PDESystem.is\_symmetry}).
+\item \code{is\_invariant\_solution} checks a candidate solution against
+  both the equation and $Q = 0$.
+\end{itemize}
+
+\paragraph{Limits.} One evolution equation in $u(x,t)$ with $\tau = 1$; only an
+ansatz with constant coefficients is solved. For the heat equation the
+nonclassical determining equations are equivalent to a nonlinear system as
+hard as the original problem, so an ansatz finds only special cases.
+
+\begin{exercise}
+Repeat the hand computation for the Huxley equation $u_t = u_{xx} + u^2(1-u)$.
+\end{exercise}
+
+\begin{exercise}
+Show that every classical symmetry with $\tau \ne 0$, divided by $\tau$, satisfies
+the nonclassical determining equations.
+\end{exercise}
