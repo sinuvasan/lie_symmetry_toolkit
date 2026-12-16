@@ -231,6 +231,18 @@ All sixteen modules are done.
   order in eps. `potential.py`: systems with several potentials (two
   nonlocal symmetries of u_t = (u^-2 u_x)_x that need both).
   `notebooks/16_extensions.ipynb`; five more validation cases (24 in all, with the Noether gauge case).
+- **Further extensions (book Chapter 18): done.**
+  `generalized_noether_symmetries` (in `noether.py`): variational symmetries
+  that depend on derivatives, found as multipliers of the Euler–Lagrange
+  equations (potential KdV: the energy law and the next KdV law; the
+  Runge–Lenz vector checked as a generalized Noether symmetry). New
+  `liesym/inverse.py`: Helmholtz conditions, multipliers that make an
+  equation variational, and the Lagrangian by the homotopy formula (damped
+  oscillator: M = e^{kx}, Caldirola–Kanai L; Lane–Emden: M = x^2; KdV in u:
+  none). `derive_recursion_operator` (in `recursion.py`): recursion operators
+  from a weighted ansatz (KdV, Burgers and mKdV recovered; none for the
+  non-integrable u_t = u_xxx + u^3 u_x). `notebooks/17_further_extensions.ipynb`;
+  three more validation cases (27 in all).
 
 ## The companion book
 
@@ -244,7 +256,7 @@ latexmk main.tex
 ```
 
 The PDF appears at `lie_symmetry_book/build/main.pdf` (the `build/` folder is
-not stored in git; rebuild on each machine). Chapters 1–16 cover Modules 1–16; Chapter 17 the extensions.
+not stored in git; rebuild on each machine). Chapters 1–16 cover Modules 1–16; Chapters 17 and 18 the extensions.
 
 ## Running the tests
 

@@ -126,6 +126,16 @@ Core engine, Module 7: group-invariant (similarity) solutions of PDEs.
 - **`is_solution(system, u_expr, timeout=20)`** — Check u = u_expr(x, t) directly on the PDE (no jet-space machinery).
 - **`invariant_solutions(system, generator, z=None, prefactor=None, hint='default', timeout=30)`** — Reduce with `generator`, try to solve the ODE with dsolve, and return the resulting solutions u(x, t) of the PDE, each checked by is_solution.
 
+## `liesym.inverse`
+
+Further extensions (Chapter 18): the inverse problem of the calculus of variations -- is a given equation an Euler-Lagrange equation, and if so, of which Lagrangian?
+
+- **`helmholtz_conditions(jet, F)`** — The expressions l_F[w]_a - l_F*[w]_a (a = 1..q), in u and test functions w (returned with the extended jet). F is variational iff all vanish identically.
+- **`is_euler_lagrange(jet, F)`** — Is F = E(L) for some Lagrangian L (Helmholtz conditions)?
+- **`lagrangian(jet, F, lower=True)`** — A Lagrangian L with E(L) = F (checked), by the homotopy formula; with lower=True its order is reduced by subtracting divergences. Raises ValueError when F fails the Helmholtz conditions.
+- **`variational_multipliers(jet, F, variables=None)`** — Functions M(variables) (default M(x, u)) such that M F is an Euler-Lagrange expression, for one equation F = 0. The Helmholtz conditions for M F are linear in M; they are split and solved.
+- **`find_lagrangians(jet, F, variables=None)`** — For one equation F = 0: the list of (M, L) with E(L) = M F, one per basis multiplier (M = 1 first if F itself is variational). A multiplier whose homotopy integral fails is skipped.
+
 ## `liesym.noether`
 
 Core engine, Module 10: Noether's theorem -- variational symmetries and conservation laws.
@@ -146,6 +156,8 @@ Core engine, Module 10: Noether's theorem -- variational symmetries and conserva
 - **`noether_symmetries(jet, L, gauge_order=None, verbose=False)`** — Noether (variational) point symmetries found from the Lagrangian alone, with their gauge terms: solve
 - **`noether_current(jet, L, generator, B=None)`** — The conserved current P of a variational symmetry.
 - **`is_conservation_law(system, P)`** — Div P = 0 on the solutions of `system` (a PDESystem).
+- **`is_generalized_variational(jet, L, Q)`** — Is the evolutionary vector field v_Q variational for L, i.e. pr v_Q(L) = Div B for some B? Since pr v_Q(L) = Q.E(L) + Div A, this is E_a(Q.E(L)) = 0 identically. Q may depend on derivatives of any order.
+- **`generalized_noether_symmetries(system, L, order=1, variables=None, degree=None)`** — Generalized (higher-order) variational symmetries of L and their conservation laws.
 
 ## `liesym.nonclassical`
 
@@ -223,6 +235,8 @@ Extensions (Chapter 17, part 1): recursion operators.
 - **`kdv_recursion_operator(system)`** — R = D^2 + 2u/3 + (u_x/3) D^{-1} for u_t + u u_x + u_xxx = 0.
 - **`burgers_recursion_operator(system)`** — R = D + u/2 + (u_x/2) D^{-1} for u_t = u_xx + u u_x.
 - **`hierarchy(system, R, seed, n, check=True)`** — [seed, R seed, R^2 seed, ...] (n + 1 characteristics). With check=True each is verified to be a generalized symmetry; a member whose D_x^{-1} is nonlocal stops the hierarchy (ValueError).
+- **`scaling_weights(system)`** — Weight w of u for which u_t = K is homogeneous, with D_x of weight 1 (u_{x^j} has weight w + j). Returns (w, weight of K); ValueError when the monomials of K do not fix w.
+- **`derive_recursion_operator(system, order, symmetries=None, cosymmetries=None, weight_u=None, seeds=None)`** — Look for a recursion operator of u_t = K of the form
 
 ## `liesym.solve_determining`
 

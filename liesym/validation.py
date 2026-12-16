@@ -206,6 +206,36 @@ def _two_potentials():
     return sum(len(f["uses"]) == 2 for f in found)
 
 
+def _pkdv_generalized_noether():
+    from .noether import generalized_noether_symmetries
+    from .pde import PDESystem
+    v = sp.Symbol("v")
+    S = PDESystem([x, t], [v])
+    j = S.jet
+    vx, vt, vxx = j.d(v, x), j.d(v, t), j.d(v, x, x)
+    S.set_equations({j.d(v, x, t): -vx * vxx - j.d(v, x, x, x, x)})
+    found, _ = generalized_noether_symmetries(
+        S, vx * vt / 2 + vx**3 / 6 - vxx**2 / 2,
+        variables=[j.sym(0, (n, 0)) for n in range(1, 6)], degree=3)
+    return sorted(r["kind"] for r in found)
+
+
+def _damped_oscillator_lagrangian():
+    from .inverse import find_lagrangians
+    from .pde import Jet
+    k = sp.Symbol("k")
+    J = Jet([x], [y])
+    ((M, L),) = find_lagrangians(J, J.d(y, x, x) + k * J.d(y, x) + y)
+    return sp.simplify(M), sp.simplify(L - M * (y**2 - J.d(y, x)**2) / 2) == 0
+
+
+def _mkdv_recursion():
+    from .recursion import derive_recursion_operator
+    S = _evolution(lambda j: j.d(u, x, x, x) + 6 * u**2 * j.d(u, x))
+    R, free = derive_recursion_operator(S, 2)
+    return R.local, R.nonlocal_terms, free
+
+
 CASES = [
     Case("y'' = 0: point symmetries", 4, lambda: _ode_dim(sp.Integer(0), 2), 8,
          "Olver (1986), Ch. 2: sl(3)"),
@@ -253,6 +283,14 @@ CASES = [
          [(0, 0, -u**2 / 2), (0, 0, u**3 / 6)], "(1 - e^{-eps u})/eps, from w = e^{eps u}"),
     Case("u_t = (u^-2 u_x)_x, two potentials: symmetries using both", 17, _two_potentials, 2,
          "Book, Chapter 17"),
+    Case("potential KdV: generalized Noether symmetries (degree <= 3)", 18,
+         _pkdv_generalized_noether, ["generalized", "generalized", "point", "point"],
+         "mass, momentum, energy and the next KdV law; Book, Chapter 18"),
+    Case("damped oscillator: multiplier and Lagrangian", 18, _damped_oscillator_lagrangian,
+         (sp.exp(sp.Symbol("k") * x), True), "Caldirola-Kanai Lagrangian; Book, Chapter 18"),
+    Case("mKdV: recursion operator derived", 18, _mkdv_recursion,
+         ({2: 1, 0: 4 * u**2}, [(4 * sp.Symbol("u_x"), u)], []),
+         "R = D^2 + 4u^2 + 4u_x D^-1 u; Book, Chapter 18"),
 ]
 
 

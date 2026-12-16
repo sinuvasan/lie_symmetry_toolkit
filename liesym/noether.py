@@ -430,3 +430,87 @@ def noether_current(jet, L, generator, B=None):
 def is_conservation_law(system, P):
     """Div P = 0 on the solutions of `system` (a PDESystem)."""
     return sp.simplify(system.reduce(divergence(system.jet, P))) == 0
+
+
+# ----------------------------------------------------------------------
+# generalized (higher-order) Noether symmetries (Chapter 18)
+# ----------------------------------------------------------------------
+def is_generalized_variational(jet, L, Q):
+    """
+    Is the evolutionary vector field v_Q variational for L, i.e.
+    pr v_Q(L) = Div B for some B? Since pr v_Q(L) = Q.E(L) + Div A, this is
+    E_a(Q.E(L)) = 0 identically. Q may depend on derivatives of any order.
+    """
+    Q = [sp.sympify(c) for c in (Q if isinstance(Q, (tuple, list)) else (Q,))]
+    EL = euler_lagrange(jet, L)
+    total = sp.expand(sum(q * e for q, e in zip(Q, EL)))
+    return all(sp.simplify(euler_operator(jet, total, a)) == 0 for a in range(len(jet.U)))
+
+
+def _match_equations(system, EL):
+    """kappa_a, b(a) with E_a(L) = kappa_a Delta_b(a), kappa_a a nonzero constant."""
+    from .conservation_laws import _deltas
+    jet = system.jet
+    deltas = _deltas(system)
+    coords = set(jet.X)
+    out = []
+    for a, e in enumerate(EL):
+        for b, (d, _) in enumerate(deltas):
+            r = sp.simplify(sp.expand(e) / sp.expand(d))
+            if r != 0 and not (r.free_symbols & coords) and not _jet_symbols(jet, r):
+                out.append((r, b))
+                break
+        else:
+            raise ValueError(f"E_{a}(L) = {e} is not a constant multiple of an "
+                             "equation of the system")
+    if len({b for _, b in out}) != len(out):
+        raise ValueError("Euler-Lagrange equations and system do not match one to one")
+    return out
+
+
+def generalized_noether_symmetries(system, L, order=1, variables=None, degree=None):
+    """
+    Generalized (higher-order) variational symmetries of L and their
+    conservation laws.
+
+    By Noether's theorem v_Q is variational iff E(Q.E(L)) = 0, i.e. iff Q
+    (up to the constant factor between E(L) and the equations of `system`)
+    is a *multiplier* of the Euler-Lagrange equations. So the
+    characteristics are found with the Module 11 multiplier solver
+    (`order` / `variables`), or with a polynomial ansatz of total degree
+    `degree` in `variables`.
+
+    `system` is the Euler-Lagrange system written as a PDESystem; each
+    E_a(L) must be a constant multiple of one of its equations (checked).
+
+    Returns (found, infinite): found is a list of dicts with
+      'characteristic' (Q^1..Q^q), 'kind' ('point', 'contact',
+      'generalized'), 'current' P with Div P = -Q.E(L) identically;
+    every Q is checked to be variational and a generalized symmetry.
+    """
+    from .conservation_laws import conservation_law, multipliers, polynomial_multipliers
+    from .generalized import is_generalized_symmetry, kind
+
+    jet = system.jet
+    EL = euler_lagrange(jet, L)
+    match = _match_equations(system, EL)
+    if degree is not None:
+        if variables is None:
+            raise ValueError("a polynomial ansatz needs `variables`")
+        basis, infinite = polynomial_multipliers(system, variables, degree), None
+    else:
+        basis, infinite = multipliers(system, order, variables)
+    found = []
+    for lam in basis:
+        Q = tuple(sp.simplify(lam[b] / k) for k, b in match)
+        if not is_generalized_variational(jet, L, Q):
+            raise RuntimeError(f"{Q} should be variational")
+        if not is_generalized_symmetry(system, Q):
+            raise RuntimeError(f"{Q} should be a symmetry of the Euler-Lagrange equations")
+        P = [sp.expand(-c) for c in conservation_law(system, lam)]
+        found.append({"characteristic": Q, "kind": kind(system, Q), "current": P})
+    if infinite is not None:
+        lam = infinite["multiplier"]
+        infinite = dict(infinite, characteristic=tuple(sp.simplify(lam[b] / k)
+                                                       for k, b in match))
+    return found, infinite

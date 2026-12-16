@@ -180,11 +180,12 @@ noether_current(j, L, (0, t))      # {'P': [-q + q_t*t], 'B': [q], 'Q': [t]}
   and \code{is\_conservation\_law} checks $\mathrm{Div}\,P = 0$ on solutions.
 \end{itemize}
 
-\paragraph{Limits.} The Lagrangian is an input: the code does not find one. \code{noether\_symmetries} looks for point symmetries only, with $\xi, \phi$ independent of derivatives.
+{\sloppy
+\paragraph{Limits.} The Lagrangian is an input here (Chapter~\ref{ch:further} constructs one in many cases). \code{noether\_symmetries} looks for point symmetries only, with $\xi, \phi$ independent of derivatives; symmetries of higher order are found in Chapter~\ref{ch:further}.
 Only point symmetries are used, and the conservation laws need not be
 independent or non-trivial in general. Both restrictions are lifted in
 Module~11 (multipliers, for any equation) and Module~13 (generalized
-symmetries, which give KdV's infinitely many conservation laws).
+symmetries, which give KdV's infinitely many conservation laws).\par}
 
 \begin{exercise}
 For $L = \frac12(\dot q_1^2 + \dot q_2^2) + 1/r$, $r = \sqrt{q_1^2 + q_2^2}$, verify by

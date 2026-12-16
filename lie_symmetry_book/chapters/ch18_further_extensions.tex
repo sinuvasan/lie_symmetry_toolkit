@@ -1,0 +1,154 @@
+\chapter{Further extensions}
+\label{ch:further}
+
+This chapter takes three more steps beyond Chapter~\ref{ch:extensions}:
+\begin{itemize}
+\item Noether symmetries that depend on derivatives (generalized
+  variational symmetries);
+\item the inverse problem: is an equation an Euler--Lagrange equation, and of
+  which Lagrangian?
+\item recursion operators \emph{derived} from an ansatz instead of being given.
+\end{itemize}
+
+\sloppy
+Code: \code{generalized\_noether\_symmetries} in \code{noether.py}, the new
+module \code{inverse.py}, and \code{derive\_recursion\_operator} in
+\code{recursion.py}. Notebook \code{17}.
+\fussy
+
+\section{Generalized Noether symmetries}
+
+Chapter~\ref{ch:noether} used point symmetries. In evolutionary form
+$\mathbf v_Q$, with $Q$ allowed to depend on derivatives, integration by parts
+gives $\mathrm{pr}\,\mathbf v_Q(L) = Q\cdot E(L) + \mathrm{Div}\,A$. So
+\[
+  \mathbf v_Q \text{ is variational} \iff Q\cdot E(L) \text{ is a divergence}
+  \iff E\big(Q\cdot E(L)\big) = 0 .
+\]
+This is the multiplier condition of Chapter~\ref{ch:conslaws} for the
+Euler--Lagrange equations: \emph{the characteristics of variational
+symmetries are exactly the multipliers} (up to the constant factor between
+$E(L)$ and the equations as written). Each one gives a current $P$ with
+$\mathrm{Div}\,P = -Q\cdot E(L)$.
+
+\paragraph{By hand: potential KdV.} $L = \frac12v_xv_t + \frac16v_x^3 - \frac12v_{xx}^2$
+has $E(L) = -D_x(v_t + W)$ with $W = v_{xxx} + \frac12v_x^2$. Take $Q = W$:
+\[
+  Q\,E(L) = -W v_{xt} - D_x\big(\tfrac12W^2\big).
+\]
+Now $-\frac12v_x^2v_{xt} = -D_t(\frac16v_x^3)$ and
+$-v_{xxx}v_{xt} = -D_x(v_{xx}v_{xt}) + D_t(\frac12v_{xx}^2)$, so $Q\,E(L)$ is a
+divergence: $Q$ is a variational symmetry of order 3, not a point symmetry.
+The Noether current ($\mathrm{Div}\,P = -Q\,E(L)$) has density
+$P^t = \frac16v_x^3 - \frac12v_{xx}^2$, which is the KdV energy
+$\frac16u^3 - \frac12u_x^2$ with $u = v_x$. (The code's currents come from the
+homotopy operator and may differ from this by a total $x$-derivative.) The code, with a cubic ansatz in
+$v_x, \dots, v_{x^5}$, finds four: $1$ and $v_x$ (point), $W$, and the order-5
+characteristic proportional to
+$u_{xxxx} + \frac53uu_{xx} + \frac56u_x^2 + \frac5{18}u^3$ ($u = v_x$), the
+fifth-order KdV flow of Chapter~\ref{ch:generalized}.
+
+\paragraph{The Runge--Lenz vector.} For an ODE system $\ddot q = F$ a first
+integral $I(t, q, \dot q)$ satisfies $D_tI = \partial_{\dot q}I\cdot(\ddot q - F)$
+identically, so $\partial_{\dot q}I$ is a multiplier. For Kepler's
+$L = \frac12|\dot q|^2 + 1/r$, the component
+$A_1 = \dot q_2(q_1\dot q_2 - q_2\dot q_1) - q_1/r$ of the Laplace--Runge--Lenz
+vector gives $Q = -\partial_{\dot q}A_1$. It depends on $\dot q$ in a way no
+point symmetry does; the tests check that it is variational and a symmetry.
+
+\section{The inverse problem}
+
+Equations $F = 0$ (as many as unknowns) are Euler--Lagrange equations,
+$F = E(L)$, if and only if the linearisation $\ell_F$ is formally self-adjoint
+\cite{Olver1986}:
+\[
+  \ell_F[w]_b = \sum_{a,J}\frac{\partial F_b}{\partial u^a_J}D_Jw^a ,\qquad
+  \ell_F^*[w]_a = E_a\Big(\sum_bw^bF_b\Big),\qquad \ell_F = \ell_F^* .
+\]
+These are the \emph{Helmholtz conditions}; the code tests them with test
+functions $w$. Then $L = \int_0^1 u\cdot F[\lambda u]\,d\lambda$ (the homotopy
+formula), and integration by parts lowers its order.
+
+\paragraph{By hand: the damped oscillator.} $F = y'' + ky' + y$ has
+$\ell_F = D^2 + kD + 1$ and $\ell_F^* = D^2 - kD + 1$: not variational. Try
+$MF$ with $M(x)$:
+\[
+  \ell_{MF} = MD^2 + kMD + M, \quad
+  \ell_{MF}^* = MD^2 + (2M' - kM)D + M'' - kM' + M .
+\]
+Equality requires $M' = kM$, so $M = e^{kx}$. The homotopy formula gives
+$\frac12e^{kx}y(y'' + ky' + y)$, and integrating $\frac12e^{kx}yy''$ by parts leaves
+\[
+  L = \tfrac12e^{kx}\,(y^2 - y'^2),
+\]
+the Caldirola--Kanai Lagrangian. For one equation the conditions for $M$ are
+\emph{linear}, so \code{variational\_multipliers} splits and solves them like
+any determining system. For Lane--Emden $y'' + \frac2xy' + y^5 = 0$ it gives
+$M = x^2$ and $L = \frac16x^2(y^6 - 3y'^2)$.
+
+\paragraph{KdV.} An odd-order equation is never self-adjoint: the leading
+term $MD^3$ of $\ell$ becomes $-MD^3$ in $\ell^*$. So KdV has no Lagrangian in
+$u$, with or without a multiplier. With $u = v_x$ the potential form
+$v_{xt} + v_xv_{xx} + v_{xxxx}$ passes, and the code returns
+$-\frac12v_xv_t - \frac16v_x^3 + \frac12v_{xx}^2$, minus the Lagrangian of
+Chapter~\ref{ch:noether}.
+
+\paragraph{Limits.} Multipliers are searched for one equation only. The
+homotopy formula needs $F$ regular at $u = 0$: Kepler's equations pass the
+Helmholtz test but $1/r^3$ makes the integral diverge, and the code says so.
+
+\section{Deriving recursion operators}
+
+Chapter~\ref{ch:extensions} took $\mathcal R$ as given. Now it is found from an
+ansatz. Give $D_x$ weight 1 and choose the weight $w$ of $u$ so that $u_t = K$
+is homogeneous ($u_{x^j}$ has weight $w + j$): KdV has $w = 2$, Burgers and
+mKdV $w = 1$. For an operator of order $n$,
+\[
+  \mathcal R = D_x^n + \sum_{k<n}a_kD_x^k + \sum c_{ij}\,G_iD_x^{-1}\gamma_j ,
+\]
+with $a_k$ the general polynomial of weight $n - k$ in $u, u_x, \dots$ (unknown
+constant coefficients), $G_i$ symmetries (default $u_x$ and $K$) and
+$\gamma_j$ cosymmetries (default: the multipliers of order 0), each pair used
+when its weight is $n$. Requiring $\mathcal RQ$ to be a symmetry for the seeds
+$Q = u_x$ and $Q = K$ gives \emph{linear} equations for the constants.
+
+\paragraph{By hand: KdV.} $u_t = -uu_x - u_{xxx}$, $n = 2$. The only monomial of
+weight 2 is $u$, and the only pair of weight 2 is $u_x D_x^{-1}1$; so
+$\mathcal R = D_x^2 + a\,u + c\,u_xD_x^{-1}$. Then
+\[
+  \mathcal R(u_x) = u_{xxx} + (a + c)\,uu_x ,
+\]
+a symmetry only if it is $-K$, i.e.\ $a + c = 1$. The seed $K$ gives a second
+equation, and together they force $a = \frac23$, $c = \frac13$: the operator of
+Chapter~\ref{ch:extensions}.
+
+The code finds exactly this, and the Burgers operator
+$D_x + \frac12u + \frac12u_xD_x^{-1}$. For mKdV $u_t = u_{xxx} + 6u^2u_x$ it finds
+\[
+  \mathcal R = D_x^2 + 4u^2 + 4u_xD_x^{-1}u ,
+\]
+whose hierarchy from $u_x$ has orders 1, 3, 5. The KdV operator also maps the
+Galilean symmetry, which was not a seed, to a symmetry: an independent check.
+For $u_t = u_{xxx} + u^3u_x$ no operator of orders 1--3 fits the ansatz.
+
+\paragraph{Limits.} The answer is only as good as the ansatz: polynomial
+coefficients, nonlocal terms built from the given symmetries and
+cosymmetries, one autonomous evolution equation. The seeds fix the
+constants; the operator identity $\mathcal R_t = [K_*, \mathcal R]$ is still not
+checked, so the hierarchy is verified member by member. ``No operator found''
+means none of this form.
+
+\begin{exercise}
+Verify by hand that $Q = 1$ and $Q = v_x$ are variational symmetries of
+potential KdV, and compute their densities.
+\end{exercise}
+
+\begin{exercise}
+Find $M(x)$ for $y'' + \frac{n}{x}y' + y = 0$ and the corresponding Lagrangian.
+Check with \code{find\_lagrangians}.
+\end{exercise}
+
+\begin{exercise}
+Derive the recursion operator of Burgers' equation by hand from the ansatz
+$D_x + a\,u + c\,u_xD_x^{-1}$ and the seed $u_x$. Is one seed enough?
+\end{exercise}
