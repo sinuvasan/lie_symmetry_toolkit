@@ -9,6 +9,7 @@ The modules follow the syllabus of the companion book (lie_symmetry_book/):
     noether, conservation_laws, potential                               conservation laws
     generalized, nonclassical, discrete, approximate                    extensions
     recursion, inverse                                                  further extensions
+    fractional, fractional_conservation                                 time-fractional equations
     validation                                                          worked examples
 
 The most used names are re-exported here.
@@ -18,6 +19,8 @@ __version__ = "1.0.0"
 
 from .algebra import LieAlgebra
 from .conservation_laws import density_flux, multipliers
+from .fractional import FractionalEquation, fractional_symmetries
+from .fractional_conservation import conservation_laws as fractional_conservation_laws
 from .generalized import generalized_symmetries
 from .inverse import find_lagrangians, is_euler_lagrange, lagrangian
 from .invariant_solutions import invariant_solutions, reduce_pde
@@ -35,5 +38,6 @@ __all__ = [
     "euler_lagrange", "noether_current", "noether_symmetries", "multipliers", "density_flux",
     "generalized_symmetries", "generalized_noether_symmetries",
     "is_euler_lagrange", "lagrangian", "find_lagrangians", "derive_recursion_operator",
+    "FractionalEquation", "fractional_symmetries", "fractional_conservation_laws",
     "__version__",
 ]

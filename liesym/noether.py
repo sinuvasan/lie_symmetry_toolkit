@@ -135,10 +135,18 @@ def _integrate_1d(jet, R):
             if c.has(top):
                 raise ValueError("not a total derivative (nonlinear in top derivative)")
             below = jet.sym(a, (n - 1,)) if n > 1 else jet.U[a]
-            g = sp.integrate(c, below)
+            g = _generic(sp.integrate(c, below))
             B += g
             R = sp.expand(R - jet.total_derivative(g, 0))
     raise ValueError("could not integrate the total derivative")
+
+
+def _generic(expr):
+    """
+    Replace a Piecewise from integration with its generic (last) branch,
+    e.g. int u^k du -> u^(k+1)/(k+1): symbolic parameters are taken generic.
+    """
+    return expr.replace(lambda e: isinstance(e, sp.Piecewise), lambda e: e.args[-1][0])
 
 
 def _homotopy(jet, R):

@@ -1,0 +1,157 @@
+\chapter{Time-fractional equations}
+\label{ch:fractional}
+
+Fractional derivatives model memory: anomalous diffusion, viscoelasticity.
+This chapter finds Lie point symmetries of time-fractional evolution
+equations
+\[
+  D_t^\alpha u = F(x, t, u, u_x, u_{xx}, \dots), \qquad \alpha > 0 \text{ not an integer},
+\]
+following Gazizov, Kasatkin and Lukashchuk~\cite{GazizovKasatkinLukashchuk2009}.
+
+Code: \code{liesym/fractional.py}; notebook \code{18}.
+
+\section{The Riemann--Liouville derivative}
+
+For $n - 1 < \alpha < n$ and lower limit $t = 0$,
+\[
+  D_t^\alpha f(t) = \frac{1}{\Gamma(n - \alpha)}\frac{d^n}{dt^n}
+  \int_0^t (t - s)^{n - \alpha - 1} f(s)\,ds .
+\]
+It is \emph{nonlocal}: it depends on $f$ on the whole interval $[0, t]$. On
+powers,
+\[
+  D_t^\alpha t^\beta = \frac{\Gamma(\beta + 1)}{\Gamma(\beta + 1 - \alpha)}\,t^{\beta - \alpha}
+  \qquad (\beta > -1).
+\]
+\paragraph{By hand.}
+\begin{itemize}
+\item $D_t^\alpha 1 = t^{-\alpha}/\Gamma(1 - \alpha)$: constants are \emph{not}
+  annihilated.
+\item $D_t^\alpha t^{\alpha - 1} = \Gamma(\alpha)/\Gamma(0)\cdot t^{-1} = 0$, since
+  $1/\Gamma(0) = 0$. This power plays the role of a constant.
+\item $D_t^{1/2}t^2 = \Gamma(3)/\Gamma(5/2)\,t^{3/2} = \frac{8}{3\sqrt\pi}t^{3/2}$.
+\end{itemize}
+\code{rl\_derivative} implements this rule for sums of powers.
+
+\section{Prolongation}
+
+Let $\X = \xi^i\partial_{x^i} + \tau\partial_t + \eta\partial_u$. The coefficient of
+$\partial/\partial(D_t^\alpha u)$ in the prolonged generator is computed with the
+generalized Leibniz rule
+$D_t^\alpha(fg) = \sum_{n\ge0}\binom{\alpha}{n}D_t^{\alpha - n}f\,D_t^ng$. With the
+forms used in the literature,
+\[
+  \xi = \xi(x), \qquad \tau = \tau(t), \qquad \eta = a(x,t)\,u + b(x,t),
+\]
+it is \cite{GazizovKasatkinLukashchuk2009}
+\[
+  \eta^\alpha = D_t^\alpha b + (a - \alpha\tau')\,D_t^\alpha u
+  + \sum_{n\ge1}\Big[\binom{\alpha}{n}\partial_t^na - \binom{\alpha}{n+1}\tau^{(n+1)}\Big]
+  D_t^{\alpha - n}u .
+\]
+(A $\xi$ depending on $t$ or $u$ would leave terms
+$D_t^n(\xi)\,D_t^{\alpha-n}u_x$, and an $\eta$ nonlinear in $u$ a further infinite
+series; this is why the forms are taken.) The $D_t^{\alpha-n}u$ are
+independent, so each bracket vanishes:
+\begin{align*}
+  n = 1:&\quad \alpha a_t = \tfrac12\alpha(\alpha - 1)\tau''
+     \;\Rightarrow\; a_t = \tfrac{\alpha - 1}{2}\tau'',\\
+  n = 2:&\quad \tbinom{\alpha}{2}a_{tt} = \tbinom{\alpha}{3}\tau''' .
+\end{align*}
+Differentiating the first and inserting it in the second gives
+$\frac{1}{12}\alpha(\alpha - 1)(\alpha + 1)\tau''' = 0$. For non-integer $\alpha$,
+$\tau''' = 0$ and $a_{tt} = 0$, and then every $n \ge 3$ holds. Finally the
+lower limit must not move: $\tau(0) = 0$.
+
+\section{Determining equations}
+
+The invariance condition $\eta^\alpha = \mathrm{pr}\,\X(F)$ on solutions reads
+\[
+  D_t^\alpha b + (a - \alpha\tau')F
+  = \xi^iF_{x^i} + \tau F_t + \eta F_u + \sum_J \eta^J F_{u_J},
+\]
+with $\eta^J$ the ordinary spatial prolongation (Chapter~\ref{ch:pdes}): since
+$\tau$ does not depend on $x$, only spatial derivatives enter. Splitting in
+$u, u_x, \dots$ gives a linear system, solved by the Module~4 solver together
+with $\tau''' = 0$ and $a_t = \frac{\alpha-1}{2}\tau''$. The term $D_t^\alpha b$ is
+carried as an extra unknown $B$; if $b$ stays arbitrary the answer includes
+the constraint $D_t^\alpha b = B$.
+
+\paragraph{By hand: fractional diffusion} $D_t^\alpha u = u_{xx}$. The
+determining equations are
+\[
+  a_{xx} = 0,\quad \xi'' = 2a_x,\quad 2\xi' = \alpha\tau',\quad
+  B = b_{xx},\quad \tau''' = 0,\quad a_t = \tfrac{\alpha - 1}{2}\tau'' .
+\]
+Since $\xi'(x) = \frac\alpha2\tau'(t)$, both are constant: $\xi = c_1 + c_2x$,
+$\tau = c_3 + \frac{2c_2}{\alpha}t$. So $\tau'' = 0$, $a_t = 0$, $a_x = \xi''/2 = 0$:
+$a = c_4$. Then $\tau(0) = 0$ gives $c_3 = 0$:
+\[
+  \partial_x, \qquad x\partial_x + \frac{2t}{\alpha}\partial_t, \qquad u\partial_u, \qquad
+  b\,\partial_u \text{ with } D_t^\alpha b = b_{xx} .
+\]
+This is the result of \cite{GazizovKasatkinLukashchuk2009}. At $\alpha = 1$ the
+heat equation has six; the time translation is lost because $\tau(0) = 0$,
+and the Galilean and projective symmetries because they need $\xi$ to depend
+on $t$. An explicit member of the infinite family is $t^{\alpha-1}\partial_u$.
+
+\paragraph{Nonlinear equations.} Scaling arguments predict the results the
+code finds:
+\begin{itemize}
+\item KdV $D_t^\alpha u = -uu_x - u_{xxx}$: $\partial_x$ and
+  $x\partial_x + \frac{3t}{\alpha}\partial_t - 2u\partial_u$. Under $x \to \lambda x$,
+  $t \to \lambda^{3/\alpha}t$, $u \to \lambda^{-2}u$ every term scales by $\lambda^{-5}$.
+\item Burgers $D_t^\alpha u = u_{xx} + uu_x$: $\partial_x$ and
+  $x\partial_x + \frac{2t}{\alpha}\partial_t - u\partial_u$.
+\item Nonlinear diffusion $D_t^\alpha u = (u^ku_x)_x$: $\partial_x$,
+  $x\partial_x + \frac{2t}{\alpha}\partial_t$ and $t\partial_t - \frac\alpha k u\partial_u$.
+\item $D_t^\alpha u = u_{xx} + u$: only $\partial_x$, $u\partial_u$ and the
+  superposition. For $\alpha = 1$ the substitution $u = e^tw$ gives the heat
+  equation; $D_t^\alpha$ has no such exponential shift, and the scaling is lost.
+\end{itemize}
+Two space dimensions work the same way: $D_t^\alpha u = u_{xx} + u_{yy}$ adds
+$\partial_y$ and the rotation $y\partial_x - x\partial_y$.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional import FractionalEquation
+alpha = sp.Symbol('alpha', positive=True)
+eq = FractionalEquation([x], t, u, alpha)
+eq.set_rhs(eq.jet.d(u, x, x))
+basis, infinite = eq.symmetries()
+# basis: (1, 0, 0), (x, 2*t/alpha, 0), (0, 0, u)  (up to combination)
+# infinite['constraint']: (b, b_xx), i.e. D_t^alpha b = b_xx
+eq.is_symmetry((0, 1, 0))       # False: no time translation
+\end{lstlisting}
+
+\code{is\_symmetry} checks the forms, $\tau(0) = 0$, the first six series
+coefficients and the invariance condition, with $D_t^\alpha b$ computed by
+\code{rl\_derivative}; every basis element is checked this way. $\alpha$ may be
+a symbol or a non-integer number.
+
+\paragraph{Limits.}
+\begin{itemize}
+\item Riemann--Liouville derivatives only. The Caputo derivative has a
+  different prolongation and is not covered.
+\item Symmetries are sought in the forms $\xi(x)$, $\tau(t)$, $\eta$ linear in
+  $u$, as in the literature; this is not a classification of all
+  transformations.
+\item One time-fractional derivative of one unknown; no fractional
+  derivatives in $x$; integer $\alpha$ is rejected (use \code{PDESystem}).
+\end{itemize}
+
+\begin{exercise}
+Compute $D_t^{1/2}t$ and $D_t^{1/2}t^{-1/2}$ by hand and with \code{rl\_derivative}.
+\end{exercise}
+
+\begin{exercise}
+Find the symmetries of $D_t^\alpha u = u_{xx} + uu_x$ by hand, and check that the
+scaling reduces to that of Burgers' equation at $\alpha = 1$.
+\end{exercise}
+
+\begin{exercise}
+Show that $t^{\alpha - 1}\partial_u$ and $x\,t^{\alpha-1}\partial_u$ are symmetries of
+$D_t^\alpha u = u_{xx}$. Are they in the infinite family?
+\end{exercise}

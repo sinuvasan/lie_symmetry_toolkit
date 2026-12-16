@@ -236,6 +236,35 @@ def _mkdv_recursion():
     return R.local, R.nonlocal_terms, free
 
 
+
+def _fractional_diffusion():
+    from .fractional import FractionalEquation
+    eq = FractionalEquation([x], t, u, sp.Symbol("alpha", positive=True))
+    basis, inf = eq.set_rhs(eq.jet.d(u, x, x)).symmetries()
+    return len(basis), inf is not None
+
+
+def _fractional_kdv_scaling():
+    from .fractional import FractionalEquation
+    al = sp.Symbol("alpha", positive=True)
+    eq = FractionalEquation([x], t, u, al)
+    eq.set_rhs(-u * eq.jet.d(u, x) - eq.jet.d(u, x, x, x))
+    basis, _ = eq.symmetries()
+    return len(basis), eq.is_symmetry((x, 3 * t / al, -2 * u)), eq.is_symmetry((0, 1, 0))
+
+
+
+def _fractional_diffusion_laws():
+    from .fractional import FractionalEquation
+    from .fractional_conservation import check_on_solution, conservation_laws
+    al = sp.Symbol("alpha", positive=True)
+    eq = FractionalEquation([x], t, u, al)
+    eq.set_rhs(eq.jet.d(u, x, x))
+    sol = x**2 * t**(al - 1) / sp.gamma(al) + 2 * t**(2 * al - 1) / sp.gamma(2 * al)
+    laws = conservation_laws(eq)
+    return len(laws), all(check_on_solution(eq, law, sol) for law in laws)
+
+
 CASES = [
     Case("y'' = 0: point symmetries", 4, lambda: _ode_dim(sp.Integer(0), 2), 8,
          "Olver (1986), Ch. 2: sl(3)"),
@@ -291,6 +320,12 @@ CASES = [
     Case("mKdV: recursion operator derived", 18, _mkdv_recursion,
          ({2: 1, 0: 4 * u**2}, [(4 * sp.Symbol("u_x"), u)], []),
          "R = D^2 + 4u^2 + 4u_x D^-1 u; Book, Chapter 18"),
+    Case("time-fractional diffusion: dimension, infinite part", 19, _fractional_diffusion,
+         (3, True), "Gazizov, Kasatkin & Lukashchuk (2009)"),
+    Case("time-fractional KdV: scaling, no time translation", 19, _fractional_kdv_scaling,
+         (2, True, False), "Book, Chapter 19"),
+    Case("time-fractional diffusion: conservation laws, exact check", 20,
+         _fractional_diffusion_laws, (6, True), "Lukashchuk (2015); Book, Chapter 20"),
 ]
 
 

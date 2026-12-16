@@ -1,0 +1,148 @@
+\chapter{Conservation laws of time-fractional equations}
+\label{ch:fractionalcl}
+
+Chapter~\ref{ch:noether} obtained conservation laws from variational
+symmetries. This chapter asks the same for the time-fractional equations of
+Chapter~\ref{ch:fractional},
+\[
+  F = D_t^\alpha u - G(x, t, u, u_x, \dots) = 0 ,
+\]
+with $D_t^\alpha$ the Riemann--Liouville derivative with lower limit $t = 0$.
+
+Code: \code{liesym/fractional\_conservation.py}; notebook \code{19}.
+
+\section{Why not Noether's theorem directly}
+
+Fractional variational problems exist. If $L$ depends on the left-sided
+derivative $D_{0+}^\alpha u$, integrating by parts in the action turns it into
+the \emph{right-sided} derivative $D_{T-}^\alpha$ (from the final time $T$ back
+to $t$), so the Euler--Lagrange equations contain both
+\cite{Agrawal2002}. Fractional versions of Noether's theorem are built on
+such Lagrangians \cite{FredericoTorres2007}.
+
+An equation such as $D_t^\alpha u = u_{xx}$ contains only the left-sided
+derivative, so it is not the Euler--Lagrange equation of such a Lagrangian in
+$u$ alone: the situation of KdV in $u$ (Chapter~\ref{ch:further}). These
+fractional Noether theorems are therefore not implemented. Instead the
+equation is paired with its adjoint, as in Ibragimov's method
+(Chapter~\ref{ch:conslaws}), following Lukashchuk~\cite{Lukashchuk2015}.
+
+\section{The adjoint equation}
+
+Take the formal Lagrangian $vF$. Fractional integration by parts moves
+$D_t^\alpha$ from $u$ onto $v$ as the right-sided \emph{Caputo} derivative
+${}^cD_{T-}^\alpha$ \cite{Lukashchuk2015}, so
+\[
+  F^*[u, v] = {}^cD_{T-}^\alpha v - E_u(vG) .
+\]
+A substitution $v = \varphi$ must make $F^*$ vanish on solutions. Since
+${}^cD_{T-}^\alpha$ is nonlocal in $t$, $\varphi$ cannot depend on $u$. The code
+takes $\varphi = \varphi(x)$, independent of $t$ too; a Caputo derivative
+annihilates constants, so ${}^cD_{T-}^\alpha\varphi = 0$ and the condition is the
+local, linear equation
+\[
+  E_u(\varphi G) = 0 \quad\text{identically in } u, u_x, \dots
+\]
+\paragraph{By hand.} For $G = u_{xx}$: $E_u(\varphi u_{xx}) = \varphi''$, so
+$\varphi = 1$ or $\varphi = x$. For KdV, $G = -uu_x - u_{xxx}$:
+$E_u(\varphi G) = \varphi' u + \varphi'''$, so only $\varphi = 1$. The same holds for
+Burgers; for $(u^ku_x)_x$, $\varphi = 1, x$.
+
+\section{The conserved vector}
+
+For a symmetry with characteristic $W = \eta - \xi u_x - \tau u_t$, the spatial
+part of Ibragimov's construction is the local \emph{Lagrange identity}
+\[
+  \varphi\,\ell_G[W] - W\,\ell_G^*[\varphi] = D_xK ,
+\]
+inverted for $K$ as in Chapter~\ref{ch:noether}. Put
+\[
+  C^t = \varphi\,D_t^{\alpha-1}W, \qquad C^x = -K .
+\]
+Since $D_tD_t^{\alpha-1} = D_t^\alpha$ for the Riemann--Liouville derivative and
+$\varphi$ does not depend on $t$,
+\[
+  D_tC^t + D_xC^x = \varphi\,\big(D_t^\alpha W - \ell_G[W]\big) + W\,\ell_G^*[\varphi]
+  = \varphi\,\ell_F[W] - W\,F^*[\varphi] ,
+\]
+which vanishes on solutions: $\ell_F[W] = 0$ there because $W$ is a
+symmetry, and $F^*[\varphi] = 0$ by the choice of $\varphi$. For $0 < \alpha < 1$,
+$D_t^{\alpha-1}$ is a fractional \emph{integral}, so $C^t$ is nonlocal in $t$.
+(For $\varphi$ depending on $t$ Lukashchuk's $C^t$ contains a further
+double-integral term; that case is not implemented.)
+
+\paragraph{By hand: fractional diffusion.} $X = u\partial_u$ ($W = u$) and
+$\varphi = x$: $\ell_G[u] = u_{xx}$, $\ell_G^*[x] = 0$, and
+$xu_{xx} = D_x(xu_x - u)$. So
+\[
+  C^t = x\,D_t^{\alpha-1}u, \qquad C^x = u - xu_x ,
+\]
+and indeed $D_tC^t + D_xC^x = x\,D_t^\alpha u + u_x - u_x - xu_{xx} = x(D_t^\alpha u - u_{xx})$.
+With $\varphi = 1$ one gets $D_t(D_t^{\alpha-1}u) - D_x(u_x) = 0$, the equation
+itself in conserved form.
+
+\paragraph{By hand: an exact check.} Since $D_t^\alpha t^{\alpha - 1} = 0$,
+\[
+  u = \frac{x^2t^{\alpha-1}}{\Gamma(\alpha)} + \frac{2t^{2\alpha-1}}{\Gamma(2\alpha)}
+\]
+solves $D_t^\alpha u = u_{xx}$. For the law with $\varphi = 1$:
+$C^t = D_t^{\alpha-1}u = x^2 + 2t^\alpha/\Gamma(\alpha + 1)$ and
+$C^x = -u_x = -2xt^{\alpha-1}/\Gamma(\alpha)$, so
+$D_tC^t + D_xC^x = \frac{2t^{\alpha-1}}{\Gamma(\alpha)} - \frac{2t^{\alpha-1}}{\Gamma(\alpha)} = 0$.
+\code{check\_on\_solution} does this for every law, with \code{rl\_derivative}
+evaluating $D_t^{\alpha-1}$ (a negative order is a fractional integral).
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional import FractionalEquation
+from liesym.fractional_conservation import conservation_laws, check_on_solution
+eq = FractionalEquation([x], t, u, alpha).set_rhs(...)   # D_t^alpha u = u_xx
+laws = conservation_laws(eq)      # symmetry basis x {phi = 1, x}: 6 laws
+laws[0]['Ct'], laws[0]['Cx']      # phi * FracD(W, alpha - 1), [-K]
+check_on_solution(eq, laws[0], u_exact)
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{adjoint\_equation} returns $F^*$ with a placeholder for
+  ${}^cD_{T-}^\alpha v$; \code{adjoint\_substitutions} solves
+  $E_u(\varphi G) = 0$ for $\varphi(x)$.
+\item \code{conserved\_vector} checks that the generator is a symmetry and
+  $\varphi$ solves the adjoint condition, inverts the Lagrange identity with a
+  generic $W$, and substitutes the characteristic (which may contain $u_t$).
+  $C^t$ is returned with an unevaluated \code{FracD}$(W, \alpha - 1)$.
+\item \code{check\_on\_solution} verifies $D_tC^t + D_xC^x = 0$ exactly on an
+  explicit solution made of powers of $t$.
+\end{itemize}
+
+The tests check the six laws of fractional diffusion on two exact solutions
+(for symbolic $\alpha$ and for $\alpha = \frac32$, the diffusion-wave case), and
+the laws of fractional Burgers and KdV on the self-similar solutions
+$u = \pm\frac{\Gamma(1-\alpha)}{\Gamma(1-2\alpha)}\,x\,t^{-\alpha}$.
+
+\paragraph{Limits.}
+\begin{itemize}
+\item Only $\varphi(x)$; $\varphi$ depending on $t$ needs Lukashchuk's extra
+  nonlocal term.
+\item Laws are not reduced: some are trivial or dependent. For example
+  $\partial_x$ with $\varphi = 1$ gives $C^t = -D_x(D_t^{\alpha-1}u)$, which with
+  $C^x = u_{xx}$ is a trivial law on solutions.
+\item The symmetries are those of Chapter~\ref{ch:fractional}, with all its
+  limits; Riemann--Liouville only.
+\item Fractional Lagrangians and the fractional Noether theorem are not
+  implemented.
+\end{itemize}
+
+\begin{exercise}
+Find the conserved vector of the scaling $x\partial_x + \frac{2t}{\alpha}\partial_t$ of
+$D_t^\alpha u = u_{xx}$ with $\varphi = 1$, and check it on the exact solution above.
+\end{exercise}
+
+\begin{exercise}
+Show that $u = c\,x\,t^{-\alpha}$ with $c = \Gamma(1-\alpha)/\Gamma(1-2\alpha)$ solves
+the fractional Burgers equation $D_t^\alpha u = u_{xx} + uu_x$ for $0 < \alpha < 1$.
+\end{exercise}
+
+\begin{exercise}
+Why does $\varphi = x$ fail for fractional KdV? Compute $E_u(xG)$.
+\end{exercise}

@@ -103,6 +103,31 @@ Module 15 (part 1): discrete symmetries.
 - **`reduce_by_inner(algebra, B, max_steps=30)`** — Simplify an automorphism family B by composing with inner automorphisms Ad(exp eps X_k) on either side (B -> B A or A B), choosing eps to make one more entry zero, while keeping existing zeros. Returns the reduced B.
 - **`hydon_discrete_symmetries(system, algebra)`** — Hydon's method end to end, for algebras whose automorphisms reduce (by inner automorphisms) to a family that is diagonal up to the free parameters:
 
+## `liesym.fractional`
+
+Chapter 19: Lie point symmetries of time-fractional evolution equations
+
+- **`rl_derivative(f, t, alpha)`** — D_t^alpha f for f a finite sum of terms c * t**beta (c free of t, beta > -1), by D_t^alpha t^beta = Gamma(beta + 1)/Gamma(beta + 1 - alpha) t^(beta - alpha). NotImplementedError for anything else.
+- **`series_coefficients(a, tau, t, alpha, terms=6)`** — The coefficients binom(alpha, n) d_t^n a - binom(alpha, n+1) tau^(n+1), n = 1..terms, of D_t^(alpha-n) u in eta^alpha (all must vanish).
+- **class `FractionalEquation(space, t, u, alpha)`** — D_t^alpha u = rhs, with rhs a function of the spatial variables, t, u and its spatial derivatives (jet symbols of `self.jet`, a Jet over the spatial variables only).
+  - `set_rhs(self, rhs)`
+  - `determining_equations(self)` — (equations, unknowns, (xis, tau, a, b, B)) with B standing for D_t^alpha b.
+  - `symmetries(self, verbose=False)` — Returns (basis, infinite):   basis: generators (xi^1..xi^p, tau, eta), each checked with     `is_symmetry`;   infinite: None, or {'generator', 'functions', 'constraint'} where     the constraint (f, R) means D_t^alpha f = R.
+  - `is_symmetry(self, generator, terms=6)` — Check a generator (xi^1..xi^p, tau, eta): the forms xi(x), tau(t), eta = a u + b; tau(0) = 0; the first `terms` series coefficients; and the invariance condition with D_t^alpha b from `rl_derivative`.
+- **`fractional_symmetries(space, t, u, alpha, rhs, verbose=False)`** — Shortcut: FractionalEquation(space, t, u, alpha).set_rhs(rhs).symmetries().
+
+## `liesym.fractional_conservation`
+
+Chapter 20: conservation laws of time-fractional evolution equations
+
+- **class `FracD(*args)`** — Unevaluated D_t^order(expr), Riemann-Liouville with lower limit 0.
+- **`adjoint_equation(eq)`** — F*[u, v] = cD_{T-}^alpha v - E_u(v G) for eq: D_t^alpha u = G. Returns (Fstar, v, cDv) where cDv is a placeholder symbol for cD_{T-}^alpha v.
+- **`adjoint_substitutions(eq)`** — phi(x) (independent of u and t) with E_u(phi G) = 0 identically, so that v = phi solves the adjoint equation. Returns (basis, infinite) like conservation_laws.multipliers.
+- **`characteristic(eq, generator)`** — W = eta - xi^i u_{x^i} - tau u_t (u_t a symbol of the (x, t) jet).
+- **`conserved_vector(eq, generator, phi)`** — The conserved vector (C^t, C^x) of a symmetry and a substitution phi(x): C^t = phi * FracD(W, alpha - 1), C^x = -K from the Lagrange identity (checked identically). Returns a dict with 'Ct', 'Cx', 'W', 'phi'.
+- **`conservation_laws(eq)`** — All conserved vectors from the symmetry basis of eq and the basis of adjoint substitutions phi(x). Laws with C = 0 are dropped.
+- **`check_on_solution(eq, law, solution)`** — Evaluate a law on an explicit solution u(x, t) (a sum of terms c(x) t^beta) and check D_t C^t + Div_x C^x = 0 exactly. Also checks that `solution` solves the equation.
+
 ## `liesym.generalized`
 
 Module 13: contact and generalized (higher-order, Lie-Baecklund) symmetries.

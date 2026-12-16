@@ -243,6 +243,25 @@ All sixteen modules are done.
   from a weighted ansatz (KdV, Burgers and mKdV recovered; none for the
   non-integrable u_t = u_xxx + u^3 u_x). `notebooks/17_further_extensions.ipynb`;
   three more validation cases (27 in all).
+- **Time-fractional equations (book Chapter 19): done.** New
+  `liesym/fractional.py`: Lie point symmetries of D_t^alpha u = F(x, t, u,
+  u_x, ...) with the Riemann–Liouville derivative (Gazizov, Kasatkin &
+  Lukashchuk 2009): prolongation by the generalized Leibniz rule, tau(0) = 0,
+  determining equations solved by the Module 4 solver, every generator
+  checked. Fractional diffusion: d_x, x d_x + (2t/alpha) d_t, u d_u and the
+  superposition family (no time translation); KdV, Burgers, nonlinear
+  diffusion (symbolic power), two space dimensions. Caputo derivatives are not
+  covered. `notebooks/18_fractional.ipynb`; two more validation cases (29 in all).
+- **Fractional conservation laws (book Chapter 20): done.** New
+  `liesym/fractional_conservation.py`: conservation laws of time-fractional
+  equations from their Lie symmetries and the adjoint equation (Lukashchuk
+  2015): C^t = phi D_t^(alpha-1) W (nonlocal in t), C^x from the Lagrange
+  identity. Every law is checked identically and, with `check_on_solution`,
+  exactly on explicit solutions (fractional diffusion for symbolic alpha and
+  alpha = 3/2; Burgers and KdV on u = c x t^-alpha). Fractional Lagrangians
+  and the fractional Noether theorem are not implemented: the equations of
+  Chapter 19 are not Euler-Lagrange equations. `notebooks/19_fractional_conservation.ipynb`;
+  one more validation case (30 in all).
 
 ## The companion book
 
@@ -256,7 +275,7 @@ latexmk main.tex
 ```
 
 The PDF appears at `lie_symmetry_book/build/main.pdf` (the `build/` folder is
-not stored in git; rebuild on each machine). Chapters 1–16 cover Modules 1–16; Chapters 17 and 18 the extensions.
+not stored in git; rebuild on each machine). Chapters 1–16 cover Modules 1–16; Chapters 17–20 the extensions (19–20: time-fractional equations).
 
 ## Running the tests
 
