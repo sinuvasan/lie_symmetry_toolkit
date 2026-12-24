@@ -1,0 +1,97 @@
+\chapter{Systems and space-fractional equations}
+\label{ch:fractionalsys}
+
+Two generalizations of Chapter~\ref{ch:fractional}: systems
+$D_t^\alpha u^i = F^i$, and equations in which the fractional derivative is in $x$
+rather than $t$.
+
+Code: \code{liesym/fractional\_systems.py}, \code{liesym/fractional\_space.py};
+notebook \code{25}.
+
+\section{Systems}
+
+Consider $D_t^\alpha u^i = F^i(x, t, u, u_x, u_{xx}, \dots)$, $i = 1, \dots, m$, with one order $\alpha$
+(Riemann--Liouville, or Caputo with $0 < \alpha < 2$), and generators
+\[
+  X = \xi(x)\partial_x + \tau(t)\partial_t + \sum_i\Big(\sum_j a_{ij}(x, t)u^j + b_i(x, t)\Big)\partial_{u^i} .
+\]
+\paragraph{By hand.} The Leibniz rule gives
+$D_t^\alpha(a_{ij}u^j) = \sum_n\binom\alpha n(\partial_t^na_{ij})\,D_t^{\alpha-n}u^j$. In the $i$-th prolonged coefficient the
+time transformation contributes only terms in $D_t^{\alpha-n}u^i$. So for $j \ne i$ nothing
+can cancel the terms with $n \ge 1$, and $\partial_ta_{ij} = 0$. For $j = i$ the conditions are those of
+Chapter~\ref{ch:fractional}: $\tau''' = 0$, $\partial_ta_{ii} = \frac{\alpha - 1}2\tau''$, $\tau(0) = 0$. What remains is
+\[
+  \eta^\alpha_i = B_i + \sum_j a_{ij}\,D_t^\alpha u^j - \alpha\tau'\,D_t^\alpha u^i ,
+\]
+and the invariance condition $\eta^\alpha_i = \mathrm{pr}\,X(F^i)$ on solutions is split in the jet
+variables, as before.
+
+\paragraph{Examples.} The coupled Burgers system
+\[
+  D_t^\alpha u = u_{xx} + 2uu_x - (uv)_x, \qquad D_t^\alpha v = v_{xx} + 2vv_x - (uv)_x
+\]
+has $\partial_x$ and $x\partial_x + \frac{2t}\alpha\partial_t - u\partial_u - v\partial_v$. The linear system
+$D_t^\alpha u = -v_{xx}$, $D_t^\alpha v = u_{xx}$ (a fractional Schrödinger equation for $u + iv$) has
+$\partial_x$, the scaling, $u\partial_u + v\partial_v$, the rotation $v\partial_u - u\partial_v$ (the phase), and the
+infinite superposition family. The rotation has $a_{12} = 1$, $a_{21} = -1$, constant in $t$
+as required. With the Caputo derivative $\partial_u$ is in the kernel; with the
+Riemann--Liouville derivative $t^{\alpha-1}\partial_u$ is.
+
+A system with one component reproduces \code{FractionalEquation}; the tests
+check this.
+
+\section{Space-fractional equations}
+
+Now let the fractional derivative act in $x$:
+\[
+  u_t = F(x, t, u, V, u_x, u_{xx}, \dots), \qquad V = D_x^\beta u ,
+\]
+with the Riemann--Liouville derivative of order $\beta$ (not an integer) and lower
+limit $x = 0$. Everything mirrors Chapter~\ref{ch:fractional}, with $x$ and $t$ exchanged. The
+point $x = 0$ must stay fixed, $\xi(0) = 0$, and
+\[
+  \xi''' = 0, \qquad a_x = \frac{\beta - 1}{2}\,\xi'', \qquad
+  \mathrm{pr}\,X(V) = D_x^\beta b + (a - \beta\xi')V .
+\]
+The time derivative is local, so $\tau(t)$ is not restricted by a lower limit, and time
+translations are allowed. The invariance condition is
+$a_tu + b_t + (a - \tau')F = \mathrm{pr}\,X(F)$, split in $u$, $V$ and the local derivatives, with
+$D_x^\beta b = B$ imposed on the parts built from constants.
+
+\paragraph{Examples.} For $u_t = D_x^\beta u$:
+\[
+  \partial_t, \qquad x\partial_x + \beta t\,\partial_t, \qquad u\partial_u, \qquad b\,\partial_u \ (b_t = D_x^\beta b).
+\]
+Space translation is not a symmetry, but $x^{\beta-1}\partial_u$ is, since $x^{\beta-1}$ is in the kernel of
+$D_x^\beta$. For $u_t = -D_x^\beta u + u^2$: $\partial_t$ and $x\partial_x + \beta t\partial_t - \beta u\partial_u$. \emph{By hand}: under
+$x \mapsto \lambda x$, $t \mapsto \lambda^\beta t$, $u \mapsto \lambda^{-\beta}u$ the three terms all scale like $\lambda^{-2\beta}$.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional_systems import FractionalSystem
+from liesym.fractional_space import SpaceFractionalEquation
+S = FractionalSystem([x], t, [u, v], alpha)
+S.set_rhs([-S.jet.d(v, x, x), S.jet.d(u, x, x)])
+S.symmetries()                   # (basis, infinite part)
+e = SpaceFractionalEquation(x, t, u, beta)
+e.set_rhs(-e.V + u**2)           # e.V is D_x^beta u
+e.symmetries()
+\end{lstlisting}
+The function \code{series\_coefficients} gives the Leibniz series, and
+\code{is\_symmetry} checks every generator with it.
+
+\paragraph{Limits.} Systems: one order $\alpha$ for all components, $\eta$ linear in
+$u$. Space-fractional: one Riemann--Liouville derivative $D_x^\beta$, first order in $t$,
+one space variable. Conservation laws, reductions and the Noether theorem
+are not extended to these classes.
+
+\begin{exercise}
+Find the symmetries of the fractional Schrödinger system with a cubic term,
+$D_t^\alpha u = -v_{xx} + (u^2 + v^2)v$, $D_t^\alpha v = u_{xx} - (u^2 + v^2)u$, and compare with the code.
+\end{exercise}
+
+\begin{exercise}
+For $u_t = D_x^\beta u$ show directly that $b = x^{\beta-1}$ satisfies $b_t = D_x^\beta b$, and find
+$c$ such that $b = x^{2\beta-1} + c\,t\,x^{\beta-1}$ does too.
+\end{exercise}

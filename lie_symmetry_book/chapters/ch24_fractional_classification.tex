@@ -1,0 +1,97 @@
+\chapter{Group classification of fractional equations}
+\label{ch:fractionalclass}
+
+Chapter~\ref{ch:classification} classified $u_t = (K(u)u_x)_x$: for which $K$ is the
+symmetry algebra larger? This chapter asks the same question for the
+anomalous diffusion equation
+\[
+  D_t^\alpha u = \big(K(u)\,u_x\big)_x , \qquad 0 < \alpha < 1 ,
+\]
+with the Riemann--Liouville or the Caputo derivative. The determining
+equations are those of Chapter~\ref{ch:fractional}: $\xi(x)$, $\tau(t)$ with $\tau(0) = 0$,
+$\eta = a(x, t)u + b(x, t)$, the series conditions, and $D_t^\alpha b = B$.
+
+Code: \code{liesym/fractional\_classification.py}; notebook \code{23}.
+
+\section{The kernel and the classifying equations}
+
+\paragraph{By hand.} In the determining equations the coefficient of
+$u_x^0u_{xx}$ gives
+\[
+  (2\xi' - \alpha\tau')\,K = (au + b)\,K' .
+\]
+For $K$ arbitrary this forces $a = b = 0$ and $2\xi' = \alpha\tau'$. With $\tau''' = 0$, $\tau(0) = 0$ and the
+remaining equations, the kernel is
+\[
+  \partial_x, \qquad \alpha x\,\partial_x + 2t\,\partial_t ,
+\]
+for both derivatives (\code{kernel}). Compared with the heat equation family,
+time translation is missing: it would move the lower limit $t = 0$.
+
+\code{classifying\_equations} runs the solver of Chapter~\ref{ch:solving} with $K$ kept
+as an unknown function of $u$ that it never divides by. The equations it
+cannot solve, all containing $K$ and $K'$, are the classifying system.
+
+\section{Families with a parameter}
+
+For $K = u^\sigma$ or $K = e^{\sigma u}$ the solver runs with $\sigma$ symbolic and records every
+expression in $\sigma$ it divides by. Each root is a candidate special case and is
+computed again; the root may depend on $\alpha$. \code{classification\_table} keeps
+the cases that really extend the algebra (the rank test is done with $\alpha$ and
+other symbols fixed at rational values) and checks every generator with
+\code{is\_symmetry}.
+
+\paragraph{Power law, Riemann--Liouville.}
+\begin{center}
+\begin{tabular}{ll}
+  $\sigma$ & extra generators \\ \hline
+  generic & $\sigma x\partial_x + 2u\partial_u$ (3 generators in all) \\
+  $-\frac43$ & $x^2\partial_x - 3xu\,\partial_u$ \\
+  $\frac{2\alpha}{1 - \alpha}$ & $t^2\partial_t + (\alpha - 1)tu\,\partial_u$ \\
+  $0$ & linear: infinitely many
+\end{tabular}
+\end{center}
+The roots $\sigma = \pm1$ also appear as divisors but give nothing new.
+
+\paragraph{By hand: the projective case.} With $\xi = 0$, $\tau = t^2$ and $a = (\alpha - 1)t$ the
+condition is $(a - \alpha\tau')F = a\,(\sigma + 1)F$, because $F = (u^\sigma u_x)_x$ is homogeneous of
+degree $\sigma + 1$ in $u$. So $-(1 + \alpha) = (\alpha - 1)(\sigma + 1)$, that is, $\sigma = \frac{2\alpha}{1 - \alpha}$. As
+$\alpha \to 1$ this case disappears to infinity, which is why the heat equation family has no
+analogue. It is the same mechanism as for $D_t^\alpha u = u^p$ in
+Chapter~\ref{ch:caputo}.
+
+\paragraph{Power law, Caputo.} The projective case is gone ($\tau'' = 0$); the
+$\sigma = -\frac43$ extension and the generic scaling stay.
+
+\paragraph{Exponential law.} For $u_t = (e^{\sigma u}u_x)_x$ the classical symmetry
+$x\partial_x + \frac2\sigma\partial_u$ has a \emph{constant} $\eta = \frac2\sigma$. With the Riemann--Liouville
+derivative $D_t^\alpha\frac2\sigma = \frac{2t^{-\alpha}}{\sigma\Gamma(1 - \alpha)} \neq 0$, so it is lost: only the kernel
+remains (2 generators). With the Caputo derivative constants are killed, and
+it survives: 3 generators, $\partial_x$, $\alpha x\partial_x + 2t\partial_t$ and $x\partial_x + \frac2\sigma\partial_u$.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional_classification import (nonlinear_diffusion,
+        kernel, classify_parameter, classification_table)
+K = sp.Function('K')(u)
+kernel(nonlinear_diffusion(K, [x], t, u, alpha), K)
+cases = classify_parameter(
+    lambda s: nonlinear_diffusion(u**s, [x], t, u, alpha), sigma)
+classification_table(cases, sigma)   # (value, dim, infinite?, extra)
+\end{lstlisting}
+
+\paragraph{Limits.} One space variable; the special values are those the
+solver divides by, so a family must be given with an explicit parameter;
+the classification of an arbitrary $K$ is returned as the unsolved
+classifying system, not solved.
+
+\begin{exercise}
+Classify $D_t^\alpha u = u_{xx} + f(u)$ for $f = u^p$ by hand, and compare with the code.
+\end{exercise}
+
+\begin{exercise}
+Check by hand that $x\partial_x + \frac2\sigma\partial_u$ is a symmetry of
+${}^cD_t^\alpha u = (e^{\sigma u}u_x)_x$ but not of the Riemann--Liouville equation, and find the
+invariant solutions $u = \frac1\sigma\ln x^2 + g(t)$ of the Caputo equation.
+\end{exercise}

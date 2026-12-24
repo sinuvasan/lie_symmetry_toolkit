@@ -81,7 +81,60 @@ def test_errors():
         conserved_vector(eq, (0, 1, 0), 1)                 # not a symmetry
     with pytest.raises(ValueError):
         conserved_vector(eq, (1, 0, 0), x**2)              # phi_xx != 0
-    with pytest.raises(NotImplementedError):
-        conserved_vector(eq, (1, 0, 0), t)                 # phi(t): the J term
+    with pytest.raises(ValueError):
+        conserved_vector(eq, (1, 0, 0), t)                 # phi(t) must be written with T
+    T = sp.Symbol("T", positive=True)
+    with pytest.raises(ValueError):
+        conserved_vector(eq, (1, 0, 0), (T - t)**al)       # cD_{T-} phi != phi_xx
     with pytest.raises(ValueError):
         check_on_solution(eq, conserved_vector(eq, (1, 0, 0), 1), x**2)   # not a solution
+
+
+# ---- phi depending on t, and Caputo equations ------------------------------
+from liesym.fractional_conservation import (JTerm, J_numeric, adjoint_substitutions as _adj,
+                                            check_on_solution as _check, conservation_laws as _laws,
+                                            conserved_vector as _cv, right_integral)
+from liesym.fractional import FractionalEquation as _FE
+
+
+def _diffusion(d="RL"):
+    xx, tt, uu = sp.symbols("x t u")
+    a = sp.Symbol("alpha", positive=True)
+    e = _FE([xx], tt, uu, a, d)
+    return e.set_rhs(e.jet.d(uu, xx, xx)), xx, tt, uu, a
+
+
+def test_phi_depending_on_t():
+    e, xx, tt, uu, a = _diffusion()
+    T = sp.Symbol("T", positive=True)
+    basis, _ = _adj(e, levels=1, T=T)
+    assert len(basis) == 2
+    assert sp.simplify(basis[0] - (xx**2 * sp.gamma(a + 1) / 2 + (T - tt)**a)) == 0
+    sol = xx**2 * tt**(a - 1) / sp.gamma(a) + 2 * tt**(2 * a - 1) / sp.gamma(2 * a)
+    for phi in basis:
+        for g in e.symmetries()[0]:
+            law = _cv(e, g, phi)
+            assert law["Ct"].atoms(JTerm) and _check(e, law, sol)
+            bad = dict(law, Ct=law["Ct"].subs({j: 0 for j in law["Ct"].atoms(JTerm)}))
+            if g == (0, 0, uu):
+                assert not _check(e, bad, sol)          # the J term is needed
+
+
+def test_derivative_of_J_numerically():
+    a, T, t0 = 0.4, 2.0, 0.8
+    f = lambda s_: s_**0.7
+    g = lambda r: (T - r)**0.5
+    h = 1e-4
+    num = (J_numeric(f, g, t0 + h, T, a, 25) - J_numeric(f, g, t0 - h, T, a, 25)) / (2 * h)
+    ts, Ts = sp.symbols("t T")
+    form = (t0**0.7 * right_integral((Ts - ts)**sp.Rational(1, 2), ts, Ts, 1 - sp.Float(a))
+            - (Ts - ts)**sp.Rational(1, 2) * sp.gamma(1.7) / sp.gamma(2.7 - a) * ts**(1.7 - a))
+    assert abs(float(num) - float(form.subs({ts: t0, Ts: T}))) < 1e-7
+
+
+def test_caputo_laws():
+    e, xx, tt, uu, a = _diffusion("caputo")
+    laws = _laws(e)
+    assert len(laws) == 6
+    sol = xx**2 + 2 * tt**a / sp.gamma(a + 1)
+    assert all(_check(e, law, sol) for law in laws)

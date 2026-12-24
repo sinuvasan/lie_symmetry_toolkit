@@ -9,7 +9,9 @@ The modules follow the syllabus of the companion book (lie_symmetry_book/):
     noether, conservation_laws, potential                               conservation laws
     generalized, nonclassical, discrete, approximate                    extensions
     recursion, inverse                                                  further extensions
-    fractional, fractional_conservation                                 time-fractional equations
+    fractional, fractional_conservation, fractional_noether,
+    fractional_reduction, fractional_classification, fractional_numerics,
+    fractional_systems, fractional_space                                fractional equations
     validation                                                          worked examples
 
 The most used names are re-exported here.
@@ -21,6 +23,10 @@ from .algebra import LieAlgebra
 from .conservation_laws import density_flux, multipliers
 from .fractional import FractionalEquation, fractional_symmetries
 from .fractional_conservation import conservation_laws as fractional_conservation_laws
+from .fractional_noether import FractionalLagrangian
+from .fractional_reduction import power_solutions, series_solution, similarity_reduction, wright_solutions
+from .fractional_space import SpaceFractionalEquation
+from .fractional_systems import FractionalSystem
 from .generalized import generalized_symmetries
 from .inverse import find_lagrangians, is_euler_lagrange, lagrangian
 from .invariant_solutions import invariant_solutions, reduce_pde
@@ -39,5 +45,7 @@ __all__ = [
     "generalized_symmetries", "generalized_noether_symmetries",
     "is_euler_lagrange", "lagrangian", "find_lagrangians", "derive_recursion_operator",
     "FractionalEquation", "fractional_symmetries", "fractional_conservation_laws",
+    "FractionalLagrangian", "similarity_reduction", "power_solutions", "series_solution",
+    "wright_solutions", "FractionalSystem", "SpaceFractionalEquation",
     "__version__",
 ]

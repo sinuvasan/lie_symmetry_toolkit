@@ -250,18 +250,63 @@ All sixteen modules are done.
   determining equations solved by the Module 4 solver, every generator
   checked. Fractional diffusion: d_x, x d_x + (2t/alpha) d_t, u d_u and the
   superposition family (no time translation); KdV, Burgers, nonlinear
-  diffusion (symbolic power), two space dimensions. Caputo derivatives are not
-  covered. `notebooks/18_fractional.ipynb`; two more validation cases (29 in all).
+  diffusion (symbolic power), two space dimensions. Caputo derivatives: Chapter 23. `notebooks/18_fractional.ipynb`; two more validation cases (29 in all).
 - **Fractional conservation laws (book Chapter 20): done.** New
   `liesym/fractional_conservation.py`: conservation laws of time-fractional
   equations from their Lie symmetries and the adjoint equation (Lukashchuk
   2015): C^t = phi D_t^(alpha-1) W (nonlocal in t), C^x from the Lagrange
   identity. Every law is checked identically and, with `check_on_solution`,
   exactly on explicit solutions (fractional diffusion for symbolic alpha and
-  alpha = 3/2; Burgers and KdV on u = c x t^-alpha). Fractional Lagrangians
-  and the fractional Noether theorem are not implemented: the equations of
-  Chapter 19 are not Euler-Lagrange equations. `notebooks/19_fractional_conservation.ipynb`;
-  one more validation case (30 in all).
+  alpha = 3/2; Burgers and KdV on u = c x t^-alpha). Multipliers phi(x, t) =
+  sum phi_j(x) (T - t)^(j alpha) with the extra double-integral term J, and
+  Caputo equations, are covered too.
+  `notebooks/19_fractional_conservation.ipynb`; one more validation case (30 in all).
+- **Fractional Noether theorem (book Chapter 21): done.** New
+  `liesym/fractional_noether.py`: Lagrangians L(t, q, D^alpha q), 0 < alpha < 1;
+  fractional Euler-Lagrange equations with the right Riemann-Liouville
+  derivative (Agrawal 2002); variational symmetries xi = A q + b(t) and the
+  Frederico-Torres (2007) fractional conservation laws, each checked, with
+  the alpha = 1 limit checked against the classical first integral. Free
+  particle: the fractional translation t^(alpha-1) (plain translation fails);
+  fractional Kepler: rotation and a fractional angular momentum law. Time
+  scaling tau = mu t and gauge terms F(t) (`noether_symmetries_extended`).
+  `notebooks/20_fractional_noether.ipynb`; one more validation case (31 in all).
+- **Fractional invariant solutions (book Chapter 22): done.** New
+  `liesym/fractional_reduction.py`: a scaling symmetry reduces D_t^alpha u = F
+  with u = t^kappa f(x t^-delta) to an equation with the Erdelyi-Kober
+  operator (Buckwar & Luchko 1998), whose action on powers is checked
+  against the integral definition by quadrature; power solutions (Burgers,
+  KdV, u_xx + u^2: c x t^-alpha, c t^-alpha) and series solutions of linear
+  equations started in the kernel t^(alpha-1) (terminating, or truncated
+  with the exact remainder), all checked in the original equation.
+  Wright-function closed forms for D_t^alpha u = c u_xx (checked numerically
+  from the integral definition) and Caputo reductions.
+  `notebooks/21_fractional_invariant.ipynb`.
+- **Caputo derivatives (book Chapter 23): done.**
+  `FractionalEquation(..., derivative="caputo")`, 0 < alpha < 1: the
+  prolongation gains a term with the initial value u(x, 0), so tau'' = 0
+  (derived in the chapter and checked on explicit functions). The projective
+  symmetry of D_t^alpha u = u^((1+alpha)/(1-alpha)) disappears; for diffusion
+  d_u and x d_u become symmetries in place of t^(alpha-1) d_u.
+  Also 1 < alpha < 2 (u_t(x, 0) enters; again tau'' = 0).
+  `notebooks/22_caputo.ipynb`; two more validation cases (33 in all).
+- **Group classification of fractional equations (book Chapter 24): done.**
+  `liesym/fractional_classification.py`: kernel, classifying equations and
+  parameter families for D_t^alpha u = (K(u) u_x)_x. u^sigma: sigma = -4/3 and
+  the alpha-dependent projective case sigma = 2 alpha/(1 - alpha) (RL only);
+  e^(sigma u): the classical extension survives only for Caputo.
+  `notebooks/23_fractional_classification.ipynb`.
+- **Numerical solutions (book Chapter 25): done.**
+  `liesym/fractional_numerics.py`: implicit L1 scheme with Newton steps
+  (observed order 2 - alpha), compared with a Wright invariant solution, and
+  conservation laws checked on numerical solutions.
+  `notebooks/24_fractional_numerics.ipynb`.
+- **Systems and space-fractional equations (book Chapter 26): done.**
+  `liesym/fractional_systems.py` (D_t^alpha u^i = F^i, e.g. coupled Burgers
+  and the fractional Schrodinger system with its phase rotation) and
+  `liesym/fractional_space.py` (u_t = F(..., D_x^beta u): xi(0) = 0, time
+  translations allowed). `notebooks/25_fractional_systems.ipynb`; five more
+  validation cases (38 in all).
 
 ## The companion book
 
@@ -275,7 +320,7 @@ latexmk main.tex
 ```
 
 The PDF appears at `lie_symmetry_book/build/main.pdf` (the `build/` folder is
-not stored in git; rebuild on each machine). Chapters 1–16 cover Modules 1–16; Chapters 17–20 the extensions (19–20: time-fractional equations).
+not stored in git; rebuild on each machine). Chapters 1–16 cover Modules 1–16; Chapters 17–26 the extensions (19–26: fractional equations).
 
 ## Running the tests
 

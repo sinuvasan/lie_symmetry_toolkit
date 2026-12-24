@@ -30,3 +30,6 @@ lie_symmetry_book/main.pdf
 build/
 dist/
 *.egg-info/
+
+# Claude Code local settings
+.claude/

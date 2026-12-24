@@ -1,0 +1,118 @@
+\chapter{Numerical solutions and numerical checks}
+\label{ch:fractionalnum}
+
+The exact checks of Chapters~\ref{ch:fractional}--\ref{ch:fractionalclass} use special solutions made of powers of $t$.
+A numerical solver tests the same results on solutions that nobody can write
+down. It also shows that an invariant solution of Chapter~\ref{ch:fractionalinv} really
+evolves from its own initial and boundary data.
+
+Code: \code{liesym/fractional\_numerics.py}; notebook \code{24}.
+
+\section{The L1 scheme}
+
+For ${}^cD_t^\alpha u = F(x, t, u, u_x, u_{xx})$ on $a < x < b$, $0 < t \le T$, with $u(x, 0)$, $u(a, t)$ and $u(b, t)$ given,
+take $t_n = n\,\Delta t$. On each interval $[t_k, t_{k+1}]$ replace $u$ by its linear
+interpolant in the Caputo integral. This gives the L1
+formula~\cite{LinXu2007}
+\[
+  {}^cD_t^\alpha u(t_n) \approx \frac{\Delta t^{-\alpha}}{\Gamma(2 - \alpha)}\sum_{k=0}^{n-1} b_k\big(u^{n-k} - u^{n-k-1}\big),
+  \qquad b_k = (k + 1)^{1-\alpha} - k^{1-\alpha} .
+\]
+Its error is $O(\Delta t^{2-\alpha})$ when $u$ is smooth in $t$. Space derivatives are central
+differences, $O(\Delta x^2)$. Each step is implicit. The nonlinear system for $u^n$ is solved
+by Newton's method with a finite-difference Jacobian. The whole history
+enters every step, so the cost grows like $M^2$ in the number of steps.
+
+A Riemann--Liouville equation with bounded $u(x, 0) = u_0$ is the Caputo
+equation with the extra source $-u_0\,t^{-\alpha}/\Gamma(1 - \alpha)$, since
+$D_t^\alpha u = {}^cD_t^\alpha u + u_0t^{-\alpha}/\Gamma(1 - \alpha)$.
+
+\paragraph{The order, observed.} With a source chosen so that $u = x^2 + t^2$ is the
+exact solution ($\alpha = \frac12$, $16$ space intervals), the maximum error is
+\begin{center}
+\begin{tabular}{lcccc}
+  $M$ & 10 & 20 & 40 & 80 \\ \hline
+  error & $1.6\cdot10^{-3}$ & $5.9\cdot10^{-4}$ & $2.1\cdot10^{-4}$ & $7.5\cdot10^{-5}$
+\end{tabular}
+\end{center}
+The observed orders are $1.47$, $1.48$ and $1.49$, against $2 - \alpha = 1.5$. When the solution behaves like $t^\alpha$
+near $t = 0$, as $x^2 + 2t^\alpha/\Gamma(\alpha + 1)$ does, the convergence is much slower. This is
+the well-known weak singularity of fractional problems.
+
+\section{An invariant solution from its data}
+
+Chapter~\ref{ch:fractionalinv} gave $u = t^{-\alpha/2}W_{-\alpha/2,\,1-\alpha/2}(-x\,t^{-\alpha/2})$ for $D_t^\alpha u = u_{xx}$. On
+$1 \le x \le 3$ it tends to $0$ as $t \to 0$, so the Riemann--Liouville and Caputo
+problems coincide. Solve with $u(x, 0) = 0$ and the solution's own boundary
+values (evaluated with \code{wright\_numeric}) and compare at $t = 1$, for $\alpha = \frac12$:
+\begin{center}
+\begin{tabular}{lcc}
+  $(N, M)$ & $(20, 40)$ & $(40, 160)$ \\ \hline
+  max error & $8.3\cdot10^{-5}$ & $3.5\cdot10^{-6}$
+\end{tabular}
+\end{center}
+The error falls by a factor of $24$; halving $\Delta x$ and quartering $\Delta t$ should give about
+$4\cdot 4^{1.5} = 32$.
+This checks both the closed form and the solver.
+
+\section{Conservation laws on numerical solutions}
+
+A conservation law $D_tC^t + D_xC^x = 0$ of Chapter~\ref{ch:fractionalcl} integrates to
+\[
+  R(t) = \frac{d}{dt}\int_a^b C^t\,dx + C^x(b, t) - C^x(a, t) = 0 .
+\]
+\code{check\_law\_numerically} evaluates $R$ on the grid. Derivatives of $u$ are taken by
+finite differences. The fractional integral $I^{1-\alpha}(W - W|_{t=0})$ in $C^t$ is done by
+product-trapezoidal integration (exact for piecewise-linear integrands, as
+in~\cite{DiethelmFordFreed2002}), and $d/dt$ by finite differences.
+
+For ${}^cD_t^\alpha u = (uu_x)_x$ with $\alpha = \frac12$, take $u(x, 0) = \sqrt{1 + 3x}$, which is a steady
+solution, and boundary values $1 + t^2$ and $2 + t^2$. The six laws (from the
+symmetries $\partial_x$, $x\partial_x + \frac{2t}\alpha\partial_t$ and $\frac t\alpha\partial_t - u\partial_u$, each with $\varphi = 1$ and $\varphi = x$)
+give, with $N = M$ (laws 1--3: the three symmetries in this order with $\varphi = 1$;
+laws 4--6: the same with $\varphi = x$):
+\begin{center}
+\begin{tabular}{lcccccc}
+  $N$ & law 1 & 2 & 3 & 4 & 5 & 6 \\ \hline
+  20  & $3.2\cdot10^{-1}$ & $7.1\cdot10^{-2}$ & $2.9\cdot10^{-2}$ & $3.2\cdot10^{-2}$ & $4.2\cdot10^{-2}$ & $1.2\cdot10^{-2}$ \\
+  80  & $9.6\cdot10^{-2}$ & $9.7\cdot10^{-3}$ & $2.6\cdot10^{-3}$ & $6.7\cdot10^{-3}$ & $8.1\cdot10^{-3}$ & $1.4\cdot10^{-3}$ \\
+  160 & $4.9\cdot10^{-2}$ & $4.2\cdot10^{-3}$ & $8.1\cdot10^{-4}$ & $3.2\cdot10^{-3}$ & $3.7\cdot10^{-3}$ & $4.5\cdot10^{-4}$
+\end{tabular}
+\end{center}
+The flux terms are of size $0.07$--$12$. Every residual decreases under
+refinement, roughly like $N^{-1}$ to $N^{-1.7}$.
+
+\paragraph{A warning.} The data matter. With $u(x, 0) = 1 + x$ and boundary values
+$1 + t$, $2 + t/2$, the laws whose $C^t$ or $C^x$ contain $u_t$ (from the scaling
+symmetries) did \emph{not} converge. The reasons: the data are not compatible at
+the corners, and the solution behaves like $t^\alpha$, so $u_t \sim t^{\alpha - 1}$ is unbounded at
+$t = 0$ and its finite differences are poor. With a steady initial state and
+smooth boundary data, $u_t$ is bounded, and all laws converge. A residual that
+does not shrink is therefore a statement about the numerical solution, not
+necessarily about the law; the exact checks of Chapter~\ref{ch:fractionalcl} remain the
+proof.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional_numerics import solve, max_error, check_law_numerically
+eq = FractionalEquation([x], t, u, alpha, 'caputo').set_rhs(...)
+X, T, U = solve(eq, a, b, Tend, N, M, u0, left, right, alpha_value=half)
+max_error(X, T, U, exact, x, t)
+check_law_numerically(eq, law, X, T, U, alpha_value=half)  # (max|R|, scale)
+\end{lstlisting}
+\code{u0}, \code{left} and \code{right} are SymPy expressions or Python functions.
+
+\paragraph{Limits.} One space variable, Dirichlet data, $0 < \alpha < 1$, a uniform
+grid (no graded mesh near $t = 0$), and a dense Jacobian (small grids only). The
+law check is for Caputo equations with $\varphi(x)$.
+
+\begin{exercise}
+Show that the L1 formula is exact for $u = t$, and compute its error for $u = t^2$ at $t = \Delta t$.
+\end{exercise}
+
+\begin{exercise}
+Use \code{solve} with $u(x, 0) = 1 + x$ and boundary values $1 + t$, $2 + t/2$, and confirm the
+warning above. Then try a graded mesh $t_n = T(n/M)^{2/\alpha}$ (you will need to change the
+weights).
+\end{exercise}

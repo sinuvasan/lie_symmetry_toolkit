@@ -1,0 +1,164 @@
+\chapter{Noether's theorem for fractional Lagrangians}
+\label{ch:fractionalnoether}
+
+Chapter~\ref{ch:fractionalcl} explained why the equations of
+Chapter~\ref{ch:fractional} are not Euler--Lagrange equations. This chapter
+starts from the other end: a \emph{fractional Lagrangian}, its
+Euler--Lagrange equations, and Noether's theorem for it, following Agrawal
+\cite{Agrawal2002} and Frederico and Torres \cite{FredericoTorres2007}.
+
+Code: \code{liesym/fractional\_noether.py}; notebook \code{20}.
+
+\section{Fractional Euler--Lagrange equations}
+
+Let $0 < \alpha < 1$, $D^\alpha = {}_0D_t^\alpha$ the left Riemann--Liouville
+derivative, and
+\[
+  J[q] = \int_0^T L\big(t, q(t), D^\alpha q(t)\big)\,dt, \qquad q = (q_1, \dots, q_n).
+\]
+Fractional integration by parts, $\int_0^T f\,D^\alpha g\,dt = \int_0^T g\;{}_tD_T^\alpha f\,dt$
+(under suitable conditions at the end points \cite{Agrawal2002}), moves the derivative onto the other
+factor as the \emph{right} Riemann--Liouville derivative ${}_tD_T^\alpha$. So with
+$p_i = \partial L/\partial(D^\alpha q_i)$ the extremals satisfy \cite{Agrawal2002}
+\[
+  \frac{\partial L}{\partial q_i} + {}_tD_T^\alpha p_i = 0 .
+\]
+For $L = \frac12(D^\alpha q)^2 - \frac12q^2$ this is $-q + {}_tD_T^\alpha D^\alpha q = 0$; at
+$\alpha = 1$ (${}_tD_T^1 = -d/dt$) it is $\ddot q + q = 0$. Both a left and a right
+derivative appear: such equations are two-point problems in time.
+
+\section{Noether's theorem}
+
+Consider $q \mapsto q + \varepsilon\xi(t, q)$, with $t$ not transformed. Invariance of
+$J$ gives the condition \cite{FredericoTorres2007}
+\[
+  \sum_i\Big[\frac{\partial L}{\partial q_i}\,\xi_i + p_i\,D^\alpha\xi_i\Big] = 0 .
+\]
+\begin{theorem}[Frederico--Torres]
+If it holds, then along every extremal
+\[
+  \sum_i\Big[p_i\,D^\alpha\xi_i - \xi_i\;{}_tD_T^\alpha p_i\Big] = 0 .
+\]
+\end{theorem}
+\noindent\emph{Proof.} Replace $\partial L/\partial q_i$ in the invariance condition by
+$-{}_tD_T^\alpha p_i$. \qed
+
+This is a \emph{fractional conservation law}: it is not $\frac{d}{dt}$ of anything.
+At $\alpha = 1$ it becomes $p\cdot\dot\xi + \xi\cdot\dot p = \frac{d}{dt}(p\cdot\xi)$, the classical
+Noether first integral (without gauge term).
+
+\paragraph{Which $\xi$.} $D^\alpha\xi(t, q(t))$ is local only if $\xi$ is linear in $q$
+with constant coefficients: for $\xi = Aq + b(t)$,
+$D^\alpha\xi = A\,D^\alpha q + D^\alpha b$. ($A$ depending on $t$ would give the
+infinite Leibniz series of Chapter~\ref{ch:fractional}.) The invariance
+condition then splits in $q$ and $D^\alpha q$ into linear equations for $A$, $b$
+and $\beta = D^\alpha b$. Finally $D^\alpha b = \beta$ is imposed; when $\beta = 0$,
+$b$ lies in the kernel of $D^\alpha$, which is spanned by $t^{\alpha-1}$.
+
+\section{Examples by hand}
+
+\paragraph{The fractional free particle} $L = \frac12(D^\alpha q)^2$. The
+translation $\xi = 1$ is \emph{not} a symmetry:
+$p\,D^\alpha 1 = D^\alpha q\cdot t^{-\alpha}/\Gamma(1-\alpha) \ne 0$. With $\xi = b(t)$ the
+condition is $D^\alpha q\cdot D^\alpha b = 0$, so $D^\alpha b = 0$ and
+\[
+  \xi = t^{\alpha - 1}
+\]
+is the ``fractional translation''. Its law is
+$-t^{\alpha-1}\,{}_tD_T^\alpha(D^\alpha q) = 0$, the Euler--Lagrange equation times
+$t^{\alpha-1}$; at $\alpha = 1$, $\xi = 1$ and the law is $\frac{d}{dt}\dot q = 0$:
+momentum.
+
+\paragraph{The fractional Kepler problem}
+$L = \frac12\big((D^\alpha q_1)^2 + (D^\alpha q_2)^2\big) + 1/r$. The rotation
+$\xi = (-q_2, q_1)$ gives
+$-q_2\frac{\partial L}{\partial q_1} + q_1\frac{\partial L}{\partial q_2} = 0$ (as $L$ depends on $q$
+through $r$) and $-p_1D^\alpha q_2 + p_2D^\alpha q_1 = 0$. The law
+\[
+  q_2\;{}_tD_T^\alpha(D^\alpha q_1) - q_1\;{}_tD_T^\alpha(D^\alpha q_2) = 0
+\]
+is a fractional angular momentum law; at $\alpha = 1$ it is
+$\frac{d}{dt}(q_1\dot q_2 - q_2\dot q_1) = 0$. The fractional translations disappear
+because $\partial L/\partial q \ne 0$.
+
+The code also finds the ``hyperbolic rotation'' $(-q_1, q_2)$ of
+$L = D^\alpha q_1\,D^\alpha q_2 - q_1q_2$, and nothing for the oscillator
+$\frac12(D^\alpha q)^2 - \frac12q^2$, whose classical first integrals all need a gauge term or
+a time transformation.
+
+\section{Time scaling and gauge terms}
+
+Now let $t$ move as well: $t \mapsto t + \varepsilon\mu t$, $q \mapsto q + \varepsilon\xi$, and allow a gauge term
+$F(t)$. Only $\tau = \mu t$ is treated; it keeps the lower limit $t = 0$ fixed.
+Under $t \mapsto \lambda t$ the derivative $D^\alpha$ scales by $\lambda^{-\alpha}$. With $p = \partial L/\partial(D^\alpha q)$ the
+invariance condition (in the sense of Frederico and Torres~\cite{FredericoTorres2007}) is
+\[
+  \mu t L_t + L_q\cdot\xi + p\cdot\big(D^\alpha\xi - \alpha\mu\,D^\alpha q\big) + \mu L = F'(t),
+\]
+where $D^\alpha\xi$ is computed with $\xi = Aq + b(t)$ as before. Let $Q = \xi - \mu t\dot q$ be the
+characteristic, with $D^\alpha Q = D^\alpha\xi - \mu t\,D_t(D^\alpha q) - \alpha\mu D^\alpha q$. Then the law is
+\[
+  \sum_i\Big[p_i\,D^\alpha Q_i - Q_i\;{}_tD_T^\alpha p_i\Big] + D_t\big(\mu tL - F\big) = 0
+\]
+on solutions. \code{conservation\_law\_extended} checks the identity
+$\text{law} + Q\cdot E(L) = \text{condition}$ symbolically; at $\alpha = 1$ it becomes
+$\frac{d}{dt}\big(p\cdot Q + \mu tL - F\big)$.
+
+\paragraph{By hand: the free particle.} $L = \frac12(D^\alpha q)^2$, $\mu = 1$, $\xi = cq$:
+the condition is $p(cp - \alpha p) + \frac12p^2 = 0$, so $c = \alpha - \frac12$. At $\alpha = 1$ this is the
+scaling $t\partial_t + \frac12q\partial_q$, and the law gives the classical integral
+$\frac12q\dot q - \frac12t\dot q^2$.
+
+\paragraph{By hand: a gauge term.} $L = \frac12(D^\alpha q)^2 + t^{\alpha-1}q$, $\xi = t^{\alpha-1}$ (in the
+kernel of $D^\alpha$): the condition is $t^{2\alpha-2} = F'(t)$, so $F = \frac{t^{2\alpha-1}}{2\alpha-1}$. At $\alpha = 1$:
+$\dot q - t$, momentum minus the impulse of the unit force.
+
+\paragraph{By hand: special orders.} For $L = \frac12(D^\alpha q)^2 - q^4$ and $\xi = cq$ the
+condition splits into $c = -\frac14$ and $c = \alpha - \frac12$: a time scaling exists only for
+$\alpha = \frac14$. For symbolic $\alpha$ the code finds none; for $\alpha = \frac14$ it finds
+$t\partial_t - \frac14 q\partial_q$. The oscillator $\frac12(D^\alpha q)^2 - \frac12q^2$ has none for any $\alpha$.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional_noether import FractionalLagrangian
+F = FractionalLagrangian(t, [q1, q2], alpha)
+F.set_lagrangian((F.D(q1)**2 + F.D(q2)**2)/2 + 1/sp.sqrt(q1**2 + q2**2))
+F.euler_lagrange()          # dL/dq_i + RightD(p_i)
+basis, _ = F.noether_symmetries()        # [(-q2, q1)]
+F.conservation_law(basis[0])             # q2*D_T^alpha[Dq1] - q1*D_T^alpha[Dq2]
+F.classical_check(basis[0])              # q1*q2_t - q1_t*q2
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{F.D(q)} is the symbol for $D^\alpha q$; \code{RightD} is an unevaluated
+  right derivative.
+\item \code{noether\_symmetries} solves the split invariance condition with the
+  Module~4 solver and imposes $D^\alpha b = \beta$ (with \code{rl\_derivative});
+  each result is checked with \code{is\_symmetry}.
+\item \code{conservation\_law} checks the Noether identity
+  $\text{law} + \xi\cdot E(L) = \text{invariance condition}$ identically.
+\item \code{classical\_check} sets $\alpha = 1$ and checks that the law becomes
+  $\frac{d}{dt}(p\cdot\xi)$, returning the classical first integral.
+\end{itemize}
+
+\paragraph{Limits.}
+\begin{itemize}
+\item $0 < \alpha < 1$, left Riemann--Liouville derivatives in $L$, one
+  independent variable $t$.
+\item $\xi = Aq + b(t)$ with $A$ constant; time transformations only $\tau = \mu t$, and
+  gauge terms only $F(t)$ (\code{noether\_symmetries\_extended}).
+\item The monomials in $q$ are treated as independent when splitting; every
+  symmetry found is checked, but symmetries could in principle be missed for
+  potentials with hidden relations between monomials.
+\end{itemize}
+
+\begin{exercise}
+Show by hand that $\xi = t^{\alpha-1}$ is not a symmetry of
+$\frac12(D^\alpha q)^2 - V(q)$ unless $V$ is constant.
+\end{exercise}
+
+\begin{exercise}
+For $L = \frac12\sum_{i=1}^3(D^\alpha q_i)^2 - V(|q|)$ find all symmetries of the
+form $Aq$, and write the three fractional angular momentum laws.
+\end{exercise}

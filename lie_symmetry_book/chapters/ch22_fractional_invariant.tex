@@ -1,0 +1,197 @@
+\chapter{Invariant solutions of time-fractional equations}
+\label{ch:fractionalinv}
+
+Chapter~\ref{ch:fractional} found the symmetries of $D_t^\alpha u = F$. As in
+Chapter~\ref{ch:invariant}, a symmetry reduces the equation by one variable.
+The new ingredient is the left side: under a scaling, the
+Riemann--Liouville derivative becomes an \emph{Erd\'elyi--Kober operator}
+\cite{BuckwarLuchko1998,GazizovKasatkinLukashchuk2009}.
+
+Code: \code{liesym/fractional\_reduction.py}; notebook \code{21}.
+
+\section{The reduction}
+
+Let $X = (\lambda x + c)\partial_x + \mu t\,\partial_t + \gamma u\,\partial_u$ be a symmetry with
+$\mu \ne 0$, and put $\delta = \lambda/\mu$, $\kappa = \gamma/\mu$. Shifting $x$ by $c/\lambda$ we may take
+$c = 0$. The invariants are $z = x\,t^{-\delta}$ and $u\,t^{-\kappa}$, so
+\[
+  u = t^{\kappa} f(z), \qquad z = x\,t^{-\delta}.
+\]
+The spatial derivatives are easy: $u_{x^k} = t^{\kappa - k\delta} f^{(k)}(z)$. For
+the time derivative, start with a power $f = z^s$. Then $u = x^s t^{\kappa - \delta s}$ and
+\[
+  D_t^\alpha u = \frac{\Gamma(1 + \kappa - \delta s)}{\Gamma(1 + \kappa - \alpha - \delta s)}\,x^s t^{\kappa - \delta s - \alpha}
+  = t^{\kappa - \alpha}\,\frac{\Gamma(1 + \kappa - \delta s)}{\Gamma(1 + \kappa - \alpha - \delta s)}\,z^s .
+\]
+So $D_t^\alpha$ acts on $f$ as an operator that multiplies $z^s$ by a ratio of
+Gamma functions. That operator is the Erd\'elyi--Kober operator. For
+$n - 1 < \alpha < n$,
+\begin{gather*}
+  (K^{\tau,\alpha}_\beta f)(z) = \frac{1}{\Gamma(\alpha)}\int_1^\infty (r - 1)^{\alpha - 1} r^{-(\tau + \alpha)} f(z r^{1/\beta})\,dr, \\
+  (P^{\tau,\alpha}_\beta f)(z) = \prod_{j=0}^{n-1}\Big(\tau + j - \frac1\beta z\frac{d}{dz}\Big)\,(K^{\tau+\alpha,\,n-\alpha}_\beta f)(z).
+\end{gather*}
+On a power the integral is a Beta function,
+$K^{\tau,\alpha}_\beta z^s = \frac{\Gamma(\tau - s/\beta)}{\Gamma(\tau + \alpha - s/\beta)}z^s$, and the product
+of first-order factors contributes $\Gamma(\tau + n - s/\beta)/\Gamma(\tau - s/\beta)$, so
+\[
+  P^{\tau,\alpha}_{1/\delta}\,z^s = \frac{\Gamma(\tau + \alpha - \delta s)}{\Gamma(\tau - \delta s)}\,z^s .
+\]
+With $\tau = 1 + \kappa - \alpha$ this is the ratio above. Hence
+\[
+  D_t^\alpha\big[t^\kappa f(x t^{-\delta})\big] = t^{\kappa - \alpha}\,\big(P^{1 + \kappa - \alpha,\,\alpha}_{1/\delta} f\big)(z),
+\]
+shown here on powers (and so on sums of powers); see
+\cite{BuckwarLuchko1998,GazizovKasatkinLukashchuk2009} for general $f$. The
+right side $F$ becomes $t^{\kappa - \alpha}G(z, f, f', \dots)$ exactly because $X$ is a
+symmetry, and the reduced equation is
+\[
+  P^{1 + \kappa - \alpha,\,\alpha}_{1/\delta} f = G(z, f, f', \dots).
+\]
+
+Two degenerate cases:
+\begin{itemize}
+\item $\lambda = c = 0$ ($\delta = 0$): $z = x$ and $P$ is the number
+  $\Gamma(1 + \kappa)/\Gamma(1 + \kappa - \alpha)$: an ordinary ODE in $x$;
+\item $\tau = 0$, $X = c\,\partial_x + \gamma u\,\partial_u$: $u = e^{\gamma x/c} f(t)$ and the reduction is a
+  fractional ODE $D_t^\alpha f = G(t, f)$.
+\end{itemize}
+
+\paragraph{When is it a solution?} The Riemann--Liouville integral of $t^p$
+converges at $t = 0$ only for $p > -1$. The formulas above are its analytic
+continuation, so every solution below is a genuine solution only where
+all its powers of $t$ exceed $-1$.
+
+\section{Power solutions}
+
+Put $f = C z^s$. The left side gives a multiple of $z^s$, the right side a sum
+of powers of $z$; equating exponents fixes $s$, and then the coefficients
+fix $C$.
+
+\paragraph{Fractional Burgers} $D_t^\alpha u = u_{xx} + u u_x$ has the scaling
+$x\partial_x + \frac{2t}{\alpha}\partial_t - u\partial_u$: $\delta = \alpha/2$, $\kappa = -\alpha/2$. The reduced equation is
+$P^{1 - 3\alpha/2,\,\alpha}_{2/\alpha} f = f'' + f f'$. For $f = Cz$ the left side is
+$\frac{\Gamma(1 - \alpha)}{\Gamma(1 - 2\alpha)}Cz$ and the right side $C^2z$, so
+\[
+  u = \frac{\Gamma(1 - \alpha)}{\Gamma(1 - 2\alpha)}\,x\,t^{-\alpha},
+\]
+valid for $0 < \alpha < 1$ (the power $t^{-\alpha}$ must exceed $-1$); at $\alpha = \frac12$ the
+coefficient is $0$. The same steps give
+$u = \frac{\Gamma(1 - \alpha)}{6\Gamma(1 - 2\alpha)}x\,t^{-\alpha}$ for $D_t^\alpha u = -u_{xxx} + 6uu_x$ and
+$u = \frac{\Gamma(1 - \alpha)}{\Gamma(1 - 2\alpha)}t^{-\alpha}$ for $D_t^\alpha u = u_{xx} + u^2$.
+
+\paragraph{The kernel.} The translation $\partial_x$ of fractional diffusion gives
+$D_t^\alpha f = 0$, whose solution is $f = Ct^{\alpha - 1}$, not a constant.
+
+\section{Series solutions of linear equations}
+
+For fractional diffusion $D_t^\alpha u = u_{xx}$ with $X = x\partial_x + \frac{2t}{\alpha}\partial_t + \gamma u\partial_u$
+the reduced equation is $P f = f''$, and on powers $f'' = s(s - 1)z^{s - 2}$. Write
+$m(s) = \Gamma(1 + \kappa - \delta s)/\Gamma(1 + \kappa - \alpha - \delta s)$. For
+$f = \sum_k c_k z^{s_k}$ with $s_{k+1} = s_k - 2$, matching $z^{s_{k+1}}$ gives
+\[
+  c_{k+1} = \frac{s_k(s_k - 1)}{m(s_{k+1})}\,c_k ,
+\]
+and the top power needs $m(s_0) = 0$: $1 + \kappa - \alpha - \delta s_0 = 0$. The first term of $u$
+is then $x^{s_0}t^{\alpha - 1}$, in the kernel of $D_t^\alpha$, and the powers of $t$ increase by
+$\alpha$ from term to term, so every term is integrable. The series stops when
+$s_k \in \{0, 1\}$.
+
+\paragraph{Example.} $s_0 = 2$ needs $\kappa = 2\alpha - 1$. Then $s_1 = 0$,
+$c_1 = 2/m(0) = 2\Gamma(\alpha)/\Gamma(2\alpha)$, and the series stops:
+\[
+  u = x^2t^{\alpha - 1} + \frac{2\Gamma(\alpha)}{\Gamma(2\alpha)}\,t^{2\alpha - 1}.
+\]
+Check: $D_t^\alpha$ kills the first term and maps $t^{2\alpha-1}$ to
+$\frac{\Gamma(2\alpha)}{\Gamma(\alpha)}t^{\alpha-1}$, so $D_t^\alpha u = 2t^{\alpha-1} = u_{xx}$. This
+is (up to the factor $\Gamma(\alpha)$) the solution used in Chapter~\ref{ch:fractionalcl}.
+For $s_0 = \frac12$ the series does not stop; \code{series\_solution}
+returns a partial sum and checks that it leaves exactly its last term.
+
+\paragraph{The downward series diverges.} In $c_{k+1} = s_k(s_k-1)c_k/m(s_{k+1})$ the
+numerator grows like $4k^2$, while $m(s) = \Gamma(1 + \kappa - \delta s)/\Gamma(1 + \kappa - \alpha - \delta s)$
+grows only like $(2\delta k)^\alpha$ with $\alpha < 2$. So $|c_k|$ grows like a factorial and a series
+that does not stop is \emph{formal}: an asymptotic expansion for large $z$, not
+a convergent one. The partial sums are exact solutions with a known
+remainder; the infinite sum is not. The convergent solutions are the Wright
+functions of the next section, which are series in \emph{increasing} powers of $z$.
+
+\section{Wright-function solutions}
+
+The Wright function is
+\[
+  W_{\rho,\beta}(y) = \sum_{n=0}^\infty \frac{y^n}{n!\,\Gamma(\rho n + \beta)} ,
+\]
+which converges for all $y$ when $\rho > -1$. For $D_t^\alpha u = c\,u_{xx}$ ($c > 0$) and any
+$\kappa$,
+\[
+  u = t^\kappa\,W_{-\alpha/2,\;1 + \kappa}\big(-x\,t^{-\alpha/2}/\sqrt c\big)
+\]
+is a solution. \emph{By hand}: term $n$ is $(-x/\sqrt c)^n t^{\kappa - n\alpha/2}/(n!\,\Gamma(1 + \kappa - n\alpha/2))$, and
+$D_t^\alpha$ turns it into $(-x/\sqrt c)^n t^{\kappa - (n+2)\alpha/2}/(n!\,\Gamma(1 + \kappa - (n+2)\alpha/2))$. This is
+$c\,\partial_x^2$ of term $n + 2$, since $c\,(1/\sqrt c)^{n+2} = (1/\sqrt c)^n$ and $(-1)^{n+2} = (-1)^n$.
+For $\alpha = 1$, $\kappa = -\frac12$ and $c = 1$ this is $t^{-1/2}e^{-x^2/4t}/\sqrt\pi$, the heat kernel up to a factor.
+
+Term by term this uses the power formula also for exponents $\le -1$, that is,
+its analytic continuation. But for $x > 0$ the sum decays exponentially as
+$t \to 0$ (the argument tends to $-\infty$), so $u$ is a genuine function to
+which the integral definition applies. \code{check\_wright\_numeric} computes
+$D_t^\alpha u$ that way, by quadrature and numerical differentiation at high precision.
+For $\alpha = \frac25$, $\kappa = \frac3{10}$ and $c = 3$ the residual at $(x, t) = (1.2, 0.9)$ is about $10^{-20}$.
+Chapter~\ref{ch:fractionalnum} compares such a solution with a numerical one.
+\code{wright\_solutions(red)} recognizes the reduced equation of $D_t^\alpha u = c\,u_{xx}$
+under the scaling, returns the solution with the unevaluated \code{WrightW},
+and checks the series term by term; \code{wright\_numeric} evaluates it.
+
+\section{Caputo equations}
+
+For ${}^cD_t^\alpha$ ($0 < \alpha < 1$) the reduction is the same, except that the multiplier
+of $z^s$ is $0$ when $\kappa - \delta s = 0$ (the term is constant in $t$), and terms with
+$\kappa - \delta s < 0$ are not allowed (the Caputo derivative is not defined). So
+power solutions with negative powers of $t$ are discarded: the Burgers
+solution $x\,t^{-\alpha}$ has no Caputo counterpart. Series start at the
+\emph{constant} term $s_0 = \kappa/\delta$ instead of the pole. For diffusion with $\kappa = \alpha$
+($X = x\partial_x + \frac{2t}{\alpha}\partial_t + 2u\partial_u$), $s_0 = 2$ and the series stops:
+\[
+  f = z^2 + \frac{2}{\Gamma(\alpha + 1)}, \qquad u = x^2 + \frac{2t^\alpha}{\Gamma(\alpha + 1)} ,
+\]
+the solution used in Chapter~\ref{ch:caputo}.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+from liesym.fractional_reduction import (similarity_reduction,
+        power_solutions, series_solution)
+eq = FractionalEquation([x], t, u, alpha)
+eq.set_rhs(eq.jet.d(u, x, x) + u*eq.jet.d(u, x))
+red = similarity_reduction(eq, (x, 2*t/alpha, -u))
+red.equation()    # P^(1-3alpha/2, alpha)_(2/alpha)[f(z)] = f f' + f''
+power_solutions(red)   # [(z*gamma(1-alpha)/gamma(1-2alpha), ...)]
+\end{lstlisting}
+
+\begin{itemize}
+\item \code{similarity\_reduction} checks the generator, builds the ansatz and
+  the reduced equation, and raises \code{RuntimeError} if $t$ (or $x$) does
+  not drop out.
+\item \code{check\_reduction\_identity} checks the formula for $D_t^\alpha[t^\kappa f]$ on
+  $z^s$ with symbolic $s$, using \code{rl\_derivative} from Chapter~\ref{ch:fractional}.
+\item \code{ek\_numeric} evaluates $P z^s$ from the integral definition by
+  quadrature; the tests compare it with the Gamma ratio to 15 digits.
+\item \code{power\_solutions} and \code{series\_solution} check every solution in
+  the \emph{original} equation with \code{rl\_derivative}.
+\end{itemize}
+
+\paragraph{Limits.} One space variable; generators
+$(\lambda x + c)\partial_x + \mu t\partial_t + \gamma u\partial_u$ or $c\partial_x + \gamma u\partial_u$ (no projective $t^2\partial_t$, no
+$b(x, t)\partial_u$); series only for linear reduced equations whose right side
+shifts powers by one negative amount; Wright closed forms only for
+$D_t^\alpha u = c\,u_{xx}$; Caputo only for $0 < \alpha < 1$.
+
+\begin{exercise}
+Find the power solution of $D_t^\alpha u = u_{xx} + u^3$ from the scaling
+$x\partial_x + \frac{2t}{\alpha}\partial_t - u\partial_u$, and state for which $\alpha$ it is integrable at $t = 0$.
+\end{exercise}
+
+\begin{exercise}
+For fractional diffusion take $s_0 = 3$. Find $\kappa$, the series, and check
+the result by hand.
+\end{exercise}

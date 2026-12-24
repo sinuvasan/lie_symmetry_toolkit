@@ -108,25 +108,118 @@ Module 15 (part 1): discrete symmetries.
 Chapter 19: Lie point symmetries of time-fractional evolution equations
 
 - **`rl_derivative(f, t, alpha)`** — D_t^alpha f for f a finite sum of terms c * t**beta (c free of t, beta > -1), by D_t^alpha t^beta = Gamma(beta + 1)/Gamma(beta + 1 - alpha) t^(beta - alpha). NotImplementedError for anything else.
+- **`caputo_derivative(f, t, alpha, n=None)`** — Caputo derivative cD_t^alpha f, n - 1 < alpha < n (n = 1 or 2; inferred from a numeric alpha, else 1), for f a finite sum of c * t**beta: cD^alpha f = D^alpha (f - sum_{k<n} f^(k)(0) t^k/k!), so 1, ..., t^(n-1) go to 0 and t^beta with beta > n - 1 as for Riemann-Liouville. NotImplementedError otherwise (the Taylor data at 0 are not finite).
 - **`series_coefficients(a, tau, t, alpha, terms=6)`** — The coefficients binom(alpha, n) d_t^n a - binom(alpha, n+1) tau^(n+1), n = 1..terms, of D_t^(alpha-n) u in eta^alpha (all must vanish).
-- **class `FractionalEquation(space, t, u, alpha)`** — D_t^alpha u = rhs, with rhs a function of the spatial variables, t, u and its spatial derivatives (jet symbols of `self.jet`, a Jet over the spatial variables only).
+- **class `FractionalEquation(space, t, u, alpha, derivative='RL', caputo_n=None)`** — D_t^alpha u = rhs, with rhs a function of the spatial variables, t, u and its spatial derivatives (jet symbols of `self.jet`, a Jet over the spatial variables only).
   - `set_rhs(self, rhs)`
-  - `determining_equations(self)` — (equations, unknowns, (xis, tau, a, b, B)) with B standing for D_t^alpha b.
-  - `symmetries(self, verbose=False)` — Returns (basis, infinite):   basis: generators (xi^1..xi^p, tau, eta), each checked with     `is_symmetry`;   infinite: None, or {'generator', 'functions', 'constraint'} where     the constraint (f, R) means D_t^alpha f = R.
+  - `determining_equations(self, split_u=True)` — (equations, unknowns, (xis, tau, a, b, B)) with B standing for D_t^alpha b. split_u=False splits only in the derivatives u_x, ... and leaves u as a variable (for group classification, where the right side contains an arbitrary K(u) or a power u**sigma).
+  - `symmetries(self, verbose=False, parameters=(), split_u=True, kernel_of=None)` — Returns (basis, infinite):   basis: generators (xi^1..xi^p, tau, eta), each checked with     `is_symmetry`;   infinite: None, or {'generator', 'functions', 'constraint'} where     the constraint (f, R) means D_t^alpha f = R. parameters: symbols or functions of the equation (e.g. sigma, K(u)) passed to the solver; the expressions it divided by are left in self.divisors (group classification, Chapter 24). kernel_of: an arbitrary function K(u) in the right side; K, K', ... are replaced by independent symbols and split as well, which gives the kernel (the symmetries for every K).
   - `is_symmetry(self, generator, terms=6)` — Check a generator (xi^1..xi^p, tau, eta): the forms xi(x), tau(t), eta = a u + b; tau(0) = 0; the first `terms` series coefficients; and the invariance condition with D_t^alpha b from `rl_derivative`.
-- **`fractional_symmetries(space, t, u, alpha, rhs, verbose=False)`** — Shortcut: FractionalEquation(space, t, u, alpha).set_rhs(rhs).symmetries().
+- **`fractional_symmetries(space, t, u, alpha, rhs, derivative='RL', verbose=False)`** — Shortcut: FractionalEquation(space, t, u, alpha, derivative).set_rhs(rhs).symmetries().
+
+## `liesym.fractional_classification`
+
+Chapter 24: group classification of time-fractional equations
+
+- **`nonlinear_diffusion(K, space, t, u, alpha, derivative='RL')`** — FractionalEquation for D_t^alpha u = (K u_x)_x, K an expression in u.
+- **`kernel(eq, K, verbose=False)`** — Generators admitted for every K (K an applied function such as K(u)).
+- **`classifying_equations(eq, K, verbose=False)`** — (solution, remaining): the determining equations solved as far as possible with K arbitrary; `remaining` are the classifying equations.
+- **`classify_parameter(build, parameter, verbose=False)`** — Group classification of a one-parameter family: build(value) returns the FractionalEquation. Returns {value: (basis, infinite)}, the key `parameter` standing for the generic case. Special values are the roots of the divisors recorded by the solver (they may depend on alpha).
+- **`classification_table(cases, parameter)`** — Rows (value, dimension, infinite?, extra generators) with the extra generators those not in the span of the generic basis.
 
 ## `liesym.fractional_conservation`
 
 Chapter 20: conservation laws of time-fractional evolution equations
 
 - **class `FracD(*args)`** — Unevaluated D_t^order(expr), Riemann-Liouville with lower limit 0.
+- **class `AtZero(*args)`** — Unevaluated value of expr at t = 0 (W(x, 0) for Caputo laws).
+- **class `JTerm(*args)`** — Unevaluated J(f, g) = 1/Gamma(1-alpha) int_0^t int_t^T f(s) g(r) (r-s)^-alpha dr ds.
+- **`right_integral(g, t, T, beta)`** — I_{T-}^beta g for g a sum of c (T - t)^gamma (c free of t): Gamma(gamma + 1)/Gamma(gamma + 1 + beta) (T - t)^(gamma + beta).
+- **`right_caputo(g, t, T, alpha)`** — cD_{T-}^alpha g = -I_{T-}^(1-alpha) D_t g (0 < alpha < 1).
+- **`J_numeric(f, g, t0, T, alpha, dps=20)`** — J(f, g)(t0) by double quadrature (f, g Python callables), for tests.
 - **`adjoint_equation(eq)`** — F*[u, v] = cD_{T-}^alpha v - E_u(v G) for eq: D_t^alpha u = G. Returns (Fstar, v, cDv) where cDv is a placeholder symbol for cD_{T-}^alpha v.
-- **`adjoint_substitutions(eq)`** — phi(x) (independent of u and t) with E_u(phi G) = 0 identically, so that v = phi solves the adjoint equation. Returns (basis, infinite) like conservation_laws.multipliers.
+- **`adjoint_substitutions(eq, levels=0, T=None)`** — phi(x) (independent of u and t) with E_u(phi G) = 0 identically, so that v = phi solves the adjoint equation. Returns (basis, infinite) like conservation_laws.multipliers.
 - **`characteristic(eq, generator)`** — W = eta - xi^i u_{x^i} - tau u_t (u_t a symbol of the (x, t) jet).
 - **`conserved_vector(eq, generator, phi)`** — The conserved vector (C^t, C^x) of a symmetry and a substitution phi(x): C^t = phi * FracD(W, alpha - 1), C^x = -K from the Lagrange identity (checked identically). Returns a dict with 'Ct', 'Cx', 'W', 'phi'.
-- **`conservation_laws(eq)`** — All conserved vectors from the symmetry basis of eq and the basis of adjoint substitutions phi(x). Laws with C = 0 are dropped.
+- **`conservation_laws(eq, levels=0)`** — All conserved vectors from the symmetry basis of eq and the basis of adjoint substitutions phi(x) (and, with levels > 0, the phi depending on t). Laws with C = 0 are dropped.
 - **`check_on_solution(eq, law, solution)`** — Evaluate a law on an explicit solution u(x, t) (a sum of terms c(x) t^beta) and check D_t C^t + Div_x C^x = 0 exactly. Also checks that `solution` solves the equation.
+
+## `liesym.fractional_noether`
+
+Chapter 21: Noether's theorem for fractional Lagrangians.
+
+- **class `RightD(*args)`** — Unevaluated right Riemann-Liouville derivative tD_T^alpha(expr).
+- **class `FractionalLagrangian(t, qs, alpha)`** — L(t, q, D^alpha q). Build L with `self.D(q)`, the symbol for D^alpha q:
+  - `D(self, q)`
+  - `set_lagrangian(self, L)`
+  - `momenta(self)` — p_i = dL/d(D^alpha q_i).
+  - `euler_lagrange(self)` — dL/dq_i + tD_T^alpha(p_i), with the right derivative unevaluated.
+  - `invariance_condition(self, xi, Dxi=None)` — sum dL/dq_i xi_i + p_i D^alpha xi_i. xi_i must be linear in q with constant coefficients plus b_i(t); D^alpha b_i is computed by `rl_derivative` unless Dxi (the list of D^alpha xi_i) is given.
+  - `is_symmetry(self, xi)` — The Frederico-Torres invariance condition, identically.
+  - `noether_symmetries(self, verbose=False)` — Variational symmetries xi = A q + b(t). Returns (basis, constraints): basis a list of tuples (xi_1..xi_n), each checked; constraints lists conditions D^alpha b_i = beta_i that could not be resolved.
+  - `conservation_law(self, xi)` — The fractional conservation law sum p_i D^alpha xi_i - xi_i tD_T^alpha(p_i) (= 0 on extremals). Checked: law + xi . EL vanishes identically.
+  - `classical_limit(self, expr)` — alpha -> 1: D^alpha q_i -> q_i', tD_T^alpha(f) -> -D_t f, alpha -> 1, on the jet of q(t). Returns (expression, jet).
+  - `classical_check(self, xi)` — At alpha = 1 the law must be D_t(sum p_i xi_i), the classical Noether first integral (with t^(alpha-1) -> 1). Returns that first integral.
+  - `extended_condition(self, mu, xi, Dxi, F=0)` — mu t L_t + L_q.xi + p.(Dxi - alpha mu Dq) + mu L - F'(t), Dxi the list of D^alpha b_i + sum_j A_ij D^alpha q_j.
+  - `noether_symmetries_extended(self, verbose=False)` — Variational symmetries with tau = mu t, xi = A q + b(t) and a gauge term F(t). Returns a list of dicts {'tau', 'xi', 'F'}, each checked with `is_symmetry_extended`.
+  - `is_symmetry_extended(self, g)`
+  - `conservation_law_extended(self, g)` — sum p_i D^alpha Q_i - Q_i tD_T^alpha p_i + D_t(mu t L - F), with Q_i = xi_i - mu t q_i' and D^alpha Q_i = eta^alpha_i - mu t D_t(D^alpha q_i); q_i' and D_t(D^alpha q_i) are the symbols q_t and Dq_t. Checked: law + Q.EL equals the invariance condition identically.
+  - `classical_check_extended(self, g)` — At alpha = 1 the law must be D_t[p.xi - mu t (p.q' - L) - F]; returns that classical first integral.
+
+## `liesym.fractional_numerics`
+
+Chapter 25: a numerical solver for time-fractional equations, used to test the symbolic results on solutions that are not special exact ones.
+
+- **`l1_weights(n, alpha)`**
+- **`solve(eq, a, b, T, N, M, u0, left, right, alpha_value=None, newton_tol=1e-11)`** — Solve eq (a FractionalEquation in one space variable, right side of order <= 2) on [a, b] x [0, T] with N space intervals and M time steps. u0, left, right are sympy expressions in x (resp. t) or Python functions. Returns (x, t, U) with U[n, i] ~ u(x_i, t_n).
+- **`max_error(x, t, U, exact, xs, ts, from_step=1)`** — max |U - exact| over the grid (times from `from_step` on).
+- **`fractional_integral_grid(G, dt, beta)`** — I^beta g at every grid time (rows of G are times) by product integration with g linear on each step: exact for piecewise-linear g.
+- **`check_law_numerically(eq, law, x, t, U, alpha_value=None)`** — The integral form of a Caputo conservation law with phi(x) on a numerical solution: R(t) = d/dt int_a^b C^t dx + C^x(b) - C^x(a). Returns (max |R|, scale) over the interior times, scale = max |C^x(b) - C^x(a)|.
+
+## `liesym.fractional_reduction`
+
+Chapter 22: invariant (similarity) solutions of time-fractional equations
+
+- **class `ErdelyiKober(*args)`** — Unevaluated (P^{tau, alpha}_{1/delta} f)(z): args (f, tau, alpha, delta).
+- **class `CaputoErdelyiKober(*args)`** — The Caputo form: as P on f with t^kappa f positive powers of t, 0 on t^0.
+- **`ek_multiplier(s, tau, alpha, delta)`** — Mellin symbol of P^{tau,alpha}_{1/delta}: its action on z^s is this times z^s.
+- **`ek_apply(f, z, tau, alpha, delta)`** — P^{tau,alpha}_{1/delta} f for f a finite sum of c z^s (c free of z).
+- **`ek_numeric(s, tau, alpha, delta, z=1.3, dps=30)`** — (P^{tau,alpha}_{1/delta} z^s) at z computed from the integral definition (mpmath quadrature), to compare with the Mellin symbol. 0 < alpha < 1 (n = 1): P f = (tau - delta z d/dz) K^{tau+alpha, 1-alpha} f. The integral converges for tau + alpha - delta s > 0; otherwise the Mellin symbol is its analytic continuation.
+- **class `ReducedEquation(eq, kind, z, f, ansatz, kappa, delta, shift, lhs, rhs, gamma_x=0)`** — The reduction of a FractionalEquation by one generator.
+  - `equation(self)`
+  - `t_power(self, s)` — The power of t in u for f = z^s (t^s for 'ode-t').
+  - `multiplier(self, s)`
+  - `lhs_shift(self)` — Power of z the left side adds to z^s (-alpha for 'ode-t', else 0).
+  - `rhs_on(self, fexpr)` — G with f replaced by an explicit function of z.
+  - `solution(self, fexpr)` — u(x, t) from f(z).
+- **`similarity_reduction(eq, generator, z=None, f=None)`** — Reduce `eq` (a FractionalEquation in one space variable, Riemann-Liouville) by `generator` (xi, tau, eta). Returns a ReducedEquation; raises ValueError if the generator is not a symmetry and NotImplementedError outside the forms listed in the module docstring.
+- **`check_reduction_identity(red, s=None)`** — D_t^alpha [t^kappa X^s t^(-delta s)] = t^(kappa - alpha) (P z^s) at z = X t^-delta, with D_t^alpha from rl_derivative and symbolic s. True if it holds.
+- **`check_solution(eq, u_expr)`** — D_t^alpha u - F[u] == 0 exactly, D_t^alpha by rl_derivative (or caputo_derivative), u a sum of terms (function of x) * t^p.
+- **`power_solutions(red, check=True)`** — Solutions f = C z^s (C != 0) of the reduced equation: the left side gives multiplier(s) C z^(s + lhs_shift), the right side a sum of powers of z; s is found by equating two exponents, then C from the coefficients. Each u is checked in the original equation. Returns a list of (f, u).
+- **`series_solution(red, s0=None, terms=6, n=0)`** — The series f = sum_k c_k z^(s_k), s_k = s0 + k d, c_0 = 1, for a linear reduced equation with G[z^s] = P(s) z^(s+d), d < 0 ('erdelyi-kober' only).
+- **class `WrightW(*args)`** — The Wright function W_{rho,beta}(y) = sum_n y^n/(n! Gamma(rho n + beta)), rho > -1.
+  - `series(self, terms)` — Series expansion of "self" around ``x = x0`` yielding either terms of the series one by one (the lazy series given when n=None), else all the terms at once when n != None.
+- **`wright_numeric(y, rho, beta, dps=60)`** — W_{rho,beta}(y) by its power series, summed with `dps` digits (the terms grow before they cancel), returned at the current precision.
+- **`wright_solutions(red, growing=False)`** — For D_t^alpha u = c u_xx reduced by x d_x + (2t/alpha) d_t + gamma u d_u (delta = alpha/2): the two solutions
+- **`check_wright_numeric(eq, u_expr, x0, t0, alpha_value, dps=40, z_cut=30)`** — D_t^alpha u - F[u] at (x0, t0) with the Riemann-Liouville (or Caputo) derivative computed from its integral definition by quadrature, u containing WrightW. Returns |residual| (should be ~ 0). 0 < alpha < 1.
+
+## `liesym.fractional_space`
+
+Chapter 26 (second part): space-fractional evolution equations
+
+- **class `SpaceFractionalEquation(x, t, u, beta)`** — eq = SpaceFractionalEquation(x, t, u, beta) eq.set_rhs(eq.V)                        # u_t = D_x^beta u eq.symmetries() Generators are (xi, tau, eta).
+  - `set_rhs(self, rhs)`
+  - `symmetries(self, verbose=False)`
+  - `is_symmetry(self, generator, terms=6)`
+
+## `liesym.fractional_systems`
+
+Chapter 26 (first part): Lie symmetries of systems of time-fractional equations
+
+- **class `FractionalSystem(space, t, us, alpha, derivative='RL', caputo_n=None)`** — sys = FractionalSystem([x], t, [u, v], alpha) J = sys.jet sys.set_rhs([J.d(u, x, x) + ..., J.d(v, x, x) + ...]) sys.symmetries()
+  - `set_rhs(self, rhs)`
+  - `symmetries(self, verbose=False)` — (basis, infinite) as FractionalEquation.symmetries; generators are (xi^1..xi^p, tau, eta^1..eta^m).
+  - `is_symmetry(self, generator, terms=6)`
 
 ## `liesym.generalized`
 

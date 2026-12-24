@@ -22,8 +22,9 @@ such Lagrangians \cite{FredericoTorres2007}.
 
 An equation such as $D_t^\alpha u = u_{xx}$ contains only the left-sided
 derivative, so it is not the Euler--Lagrange equation of such a Lagrangian in
-$u$ alone: the situation of KdV in $u$ (Chapter~\ref{ch:further}). These
-fractional Noether theorems are therefore not implemented. Instead the
+$u$ alone: the situation of KdV in $u$ (Chapter~\ref{ch:further}). Those
+theorems are the subject of Chapter~\ref{ch:fractionalnoether}; for the
+equations here they do not apply. Instead the
 equation is paired with its adjoint, as in Ibragimov's method
 (Chapter~\ref{ch:conslaws}), following Lukashchuk~\cite{Lukashchuk2015}.
 
@@ -68,8 +69,8 @@ $\varphi$ does not depend on $t$,
 which vanishes on solutions: $\ell_F[W] = 0$ there because $W$ is a
 symmetry, and $F^*[\varphi] = 0$ by the choice of $\varphi$. For $0 < \alpha < 1$,
 $D_t^{\alpha-1}$ is a fractional \emph{integral}, so $C^t$ is nonlocal in $t$.
-(For $\varphi$ depending on $t$ Lukashchuk's $C^t$ contains a further
-double-integral term; that case is not implemented.)
+For $\varphi$ depending on $t$ the density needs a further double-integral
+term (Section~\ref{sec:phit}).
 
 \paragraph{By hand: fractional diffusion.} $X = u\partial_u$ ($W = u$) and
 $\varphi = x$: $\ell_G[u] = u_{xx}$, $\ell_G^*[x] = 0$, and
@@ -91,6 +92,56 @@ $C^x = -u_x = -2xt^{\alpha-1}/\Gamma(\alpha)$, so
 $D_tC^t + D_xC^x = \frac{2t^{\alpha-1}}{\Gamma(\alpha)} - \frac{2t^{\alpha-1}}{\Gamma(\alpha)} = 0$.
 \code{check\_on\_solution} does this for every law, with \code{rl\_derivative}
 evaluating $D_t^{\alpha-1}$ (a negative order is a fractional integral).
+
+\section{Multipliers depending on $t$}
+\label{sec:phit}
+
+For a linear $G$ the adjoint condition $\,{}^cD_{T-}^\alpha\varphi = \ell_G^*[\varphi]$ can have solutions
+depending on $t$. The right Caputo derivative acts simply on powers of $T - t$:
+\[
+  {}^cD_{T-}^\alpha (T - t)^{j\alpha} = \frac{\Gamma(j\alpha + 1)}{\Gamma((j - 1)\alpha + 1)}\,(T - t)^{(j-1)\alpha}
+  \quad (j \ge 1), \qquad {}^cD_{T-}^\alpha 1 = 0 .
+\]
+So try $\varphi = \sum_{j=0}^{L}\varphi_j(x)(T - t)^{j\alpha}$: the condition becomes a triangular system
+for the $\varphi_j$, solved from the top level down. For $D_t^\alpha u = u_{xx}$ and $L = 1$:
+$\varphi_1'' = 0$ and $\varphi_0'' = \Gamma(\alpha + 1)\varphi_1$, giving the two new multipliers
+\[
+  \varphi = \tfrac12\Gamma(\alpha + 1)x^2 + (T - t)^\alpha, \qquad
+  \varphi = \tfrac16\Gamma(\alpha + 1)x^3 + x(T - t)^\alpha .
+\]
+
+\paragraph{The extra term.} Now $D_t(\varphi\,I^{1-\alpha}W) = \varphi D_t^\alpha W + \varphi_t I^{1-\alpha}W$, and the
+last term must be absorbed. Let
+\[
+  J(f, g)(t) = \frac{1}{\Gamma(1 - \alpha)}\int_0^t\!\!\int_t^T f(s)\,g(r)\,(r - s)^{-\alpha}\,dr\,ds .
+\]
+Differentiating in both limits,
+\[
+  D_tJ(f, g) = f\;I_{T-}^{1-\alpha}g - g\;I_{0+}^{1-\alpha}f .
+\]
+With $f = W$, $g = \varphi_t$ and ${}^cD_{T-}^\alpha\varphi = -I_{T-}^{1-\alpha}\varphi_t$ this gives
+\[
+  C^t = \varphi\,D_t^{\alpha-1}W + J(W, \varphi_t), \qquad
+  D_tC^t = \varphi\,D_t^\alpha W - W\,{}^cD_{T-}^\alpha\varphi ,
+\]
+which is what the Lagrange identity needs. This is the structure of
+Lukashchuk's conserved vectors~\cite{Lukashchuk2015}. The law holds on $0 < t < T$.
+\code{check\_on\_solution} uses the formula for $D_tJ$, with
+\code{right\_integral} for $I_{T-}^{1-\alpha}$ on powers of $T - t$. The tests check
+this formula against a finite difference of $J$ computed by quadrature
+(\code{J\_numeric}). They also check that every law holds exactly on
+$u = \frac{x^2t^{\alpha-1}}{\Gamma(\alpha)} + \frac{2t^{2\alpha-1}}{\Gamma(2\alpha)}$, and that the check fails when the $J$ term is left out.
+
+\section{Caputo equations}
+
+For ${}^cD_t^\alpha u = G$ (Chapter~\ref{ch:caputo}) use
+${}^cD_t^\alpha W = D_t\,I^{1-\alpha}\big(W - W|_{t=0}\big)$:
+\[
+  C^t = \varphi\,D_t^{\alpha-1}\big(W - W|_{t=0}\big),
+\]
+with $C^x$ unchanged. The code writes the subtraction as \code{AtZero}. For
+${}^cD_t^\alpha u = u_{xx}$ the six laws hold on $u = x^2 + \frac{2t^\alpha}{\Gamma(\alpha + 1)}$; they are checked
+numerically on non-explicit solutions in Chapter~\ref{ch:fractionalnum}.
 
 \section{How the code does it}
 
@@ -122,15 +173,16 @@ $u = \pm\frac{\Gamma(1-\alpha)}{\Gamma(1-2\alpha)}\,x\,t^{-\alpha}$.
 
 \paragraph{Limits.}
 \begin{itemize}
-\item Only $\varphi(x)$; $\varphi$ depending on $t$ needs Lukashchuk's extra
-  nonlocal term.
+\item $\varphi(x, t)$ only as a finite sum $\sum_j\varphi_j(x)(T - t)^{j\alpha}$, found by
+  \code{adjoint\_substitutions(eq, levels=L)}. For Caputo equations,
+  $\varphi(x)$ only.
 \item Laws are not reduced: some are trivial or dependent. For example
   $\partial_x$ with $\varphi = 1$ gives $C^t = -D_x(D_t^{\alpha-1}u)$, which with
   $C^x = u_{xx}$ is a trivial law on solutions.
 \item The symmetries are those of Chapter~\ref{ch:fractional}, with all its
-  limits; Riemann--Liouville only.
-\item Fractional Lagrangians and the fractional Noether theorem are not
-  implemented.
+  limits.
+\item Fractional Lagrangians and their Noether theorem are in
+  Chapter~\ref{ch:fractionalnoether}.
 \end{itemize}
 
 \begin{exercise}

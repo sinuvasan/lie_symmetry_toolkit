@@ -79,6 +79,37 @@ function & purpose \\
 \code{conserved\_vector} & $(C^t, C^x)$ of a symmetry and $\varphi$, checked \\
 \code{conservation\_laws} & all of them, from the symmetry basis \\
 \code{check\_on\_solution} & $D_tC^t + D_xC^x = 0$ exactly on an explicit solution \\
+\code{FractionalLagrangian} & $L(t, q, D^\alpha q)$, Ch.~\ref{ch:fractionalnoether} \\
+\code{.euler\_lagrange} & $\partial L/\partial q + {}_tD_T^\alpha p$ \\
+\code{.noether\_symmetries} & $\xi = Aq + b(t)$ leaving the action invariant \\
+\code{.conservation\_law} & $p\cdot D^\alpha\xi - \xi\cdot{}_tD_T^\alpha p$, checked \\
+\code{.classical\_check} & the $\alpha = 1$ limit is $\frac{d}{dt}(p\cdot\xi)$ \\
+\code{similarity\_reduction} & reduce by a scaling or translation, Ch.~\ref{ch:fractionalinv} \\
+\code{ErdelyiKober} & the operator $P^{\tau,\alpha}_{1/\delta}$ (unevaluated) \\
+\code{ek\_apply} & $P^{\tau,\alpha}_{1/\delta}$ on sums of powers \\
+\code{ek\_numeric} & $P z^s$ from the integral definition (quadrature) \\
+\code{check\_reduction\_identity} & $D_t^\alpha[t^\kappa f] = t^{\kappa-\alpha}Pf$ on $z^s$ \\
+\code{power\_solutions} & $f = Cz^s$, checked in the original equation \\
+\code{series\_solution} & series from the kernel, terminating or truncated, checked \\
+\code{check\_solution} & $D_t^\alpha u = F[u]$ exactly (RL or Caputo) \\
+\code{derivative="caputo"} & option of \code{FractionalEquation}: Caputo, Ch.~\ref{ch:caputo} \\
+\code{caputo\_derivative} & ${}^cD_t^\alpha$ of sums of powers, $0 < \alpha < 2$ \\
+\code{levels=} in \code{adjoint\_substitutions} & $\varphi = \sum\varphi_j(x)(T - t)^{j\alpha}$ (Ch.~\ref{ch:fractionalcl}) \\
+\code{J\_numeric}, \code{right\_integral} & the extra term $J(W, \varphi_t)$ \\
+\code{.noether\_symmetries\_extended} & $\tau = \mu t$ and gauge $F(t)$ \\
+\code{.conservation\_law\_extended} & the law for those, checked \\
+\code{wright\_solutions} & $t^\kappa W_{-\alpha/2,1+\kappa}(\cdot)$ for $D_t^\alpha u = c\,u_{xx}$ \\
+\code{wright\_numeric} & $W_{\rho,\beta}(y)$ to high precision \\
+\code{check\_wright\_numeric} & $D_t^\alpha u - F$ by quadrature \\
+\code{nonlinear\_diffusion} & $D_t^\alpha u = (Ku_x)_x$, Ch.~\ref{ch:fractionalclass} \\
+\code{kernel}, \code{classifying\_equations} & arbitrary $K(u)$ \\
+\code{classify\_parameter} & special values of a parameter \\
+\code{classification\_table} & (value, dimension, infinite?, extra) \\
+\code{solve} & L1 scheme, Ch.~\ref{ch:fractionalnum} \\
+\code{max\_error} & against an exact solution \\
+\code{check\_law\_numerically} & a law on a numerical solution \\
+\code{FractionalSystem} & $D_t^\alpha u^i = F^i$, Ch.~\ref{ch:fractionalsys} \\
+\code{SpaceFractionalEquation} & $u_t = F(\dots, D_x^\beta u)$ \\
 \code{nonclassical\_symmetries\_general} & nonclassical, general coefficients \\
 \code{hydon\_discrete\_symmetries} & Hydon's method, automated \\
 \code{multi\_potential\_symmetries} & symmetries with several potentials \\

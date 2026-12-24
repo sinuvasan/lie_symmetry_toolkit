@@ -265,6 +265,90 @@ def _fractional_diffusion_laws():
     return len(laws), all(check_on_solution(eq, law, sol) for law in laws)
 
 
+
+def _fractional_kepler_noether():
+    from .fractional_noether import FractionalLagrangian
+    q1, q2 = sp.symbols("q1 q2")
+    F = FractionalLagrangian(t, [q1, q2], sp.Symbol("alpha", positive=True))
+    F.set_lagrangian((F.D(q1)**2 + F.D(q2)**2) / 2 + 1 / sp.sqrt(q1**2 + q2**2))
+    basis, _ = F.noether_symmetries()
+    return basis, sp.expand(F.classical_check(basis[0]))
+
+
+
+def _fractional_burgers_invariant_solution():
+    from .fractional import FractionalEquation
+    from .fractional_reduction import power_solutions, similarity_reduction
+    x, u = sp.symbols("x u")
+    al = sp.Symbol("alpha", positive=True)
+    eq = FractionalEquation([x], t, u, al)
+    eq.set_rhs(eq.jet.d(u, x, x) + u * eq.jet.d(u, x))
+    (f, sol), = power_solutions(similarity_reduction(eq, (x, 2 * t / al, -u)))
+    return sp.simplify(sol - sp.gamma(1 - al) / sp.gamma(1 - 2 * al) * x * t**(-al)) == 0
+
+
+def _caputo_loses_projective():
+    from .fractional import fractional_symmetries
+    u = sp.Symbol("u")
+    al = sp.Symbol("alpha", positive=True)
+    p = (1 + al) / (1 - al)
+    rl, _ = fractional_symmetries([], t, u, al, u**p)
+    cap, _ = fractional_symmetries([], t, u, al, u**p, derivative="caputo")
+    return len(rl), len(cap)
+
+
+
+def _fractional_classification_minus_four_thirds():
+    from .fractional_classification import classification_table, classify_parameter, nonlinear_diffusion
+    x, u = sp.symbols("x u")
+    al, sg = sp.Symbol("alpha", positive=True), sp.Symbol("sigma")
+    rows = classification_table(classify_parameter(
+        lambda v: nonlinear_diffusion(u**v, [x], t, u, al), sg), sg)
+    return [r[3] for r in rows if r[0] == sp.Rational(-4, 3)][0]
+
+
+def _fractional_phi_t_law():
+    from .fractional import FractionalEquation
+    from .fractional_conservation import adjoint_substitutions, check_on_solution, conserved_vector
+    x, u = sp.symbols("x u")
+    al = sp.Symbol("alpha", positive=True)
+    eq = FractionalEquation([x], t, u, al)
+    eq.set_rhs(eq.jet.d(u, x, x))
+    phi = adjoint_substitutions(eq, levels=1)[0][0]
+    sol = x**2 * t**(al - 1) / sp.gamma(al) + 2 * t**(2 * al - 1) / sp.gamma(2 * al)
+    return check_on_solution(eq, conserved_vector(eq, (0, 0, u), phi), sol)
+
+
+def _fractional_free_particle_scaling():
+    from .fractional_noether import FractionalLagrangian
+    q = sp.Symbol("q")
+    F = FractionalLagrangian(t, [q], sp.Symbol("alpha", positive=True))
+    F.set_lagrangian(F.D(q)**2 / 2)
+    g = next(g for g in F.noether_symmetries_extended() if g["tau"] == t)
+    return sp.expand(F.classical_check_extended(g))
+
+
+def _l1_order():
+    import numpy as np
+    from .fractional import FractionalEquation
+    from .fractional_numerics import max_error, solve
+    x, u = sp.symbols("x u")
+    al = sp.Symbol("alpha", positive=True)
+    e = FractionalEquation([x], t, u, al, "caputo")
+    e.set_rhs(e.jet.d(u, x, x) - 2 + 2 * t**(2 - al) / sp.gamma(3 - al))
+    errs = [max_error(*solve(e, 0, 1, 1, 16, M, x**2, t**2, 1 + t**2,
+                             alpha_value=sp.Rational(1, 2)), x**2 + t**2, x, t) for M in (20, 40)]
+    return bool(1.3 < np.log2(errs[0] / errs[1]) < 1.7)
+
+
+def _fractional_system_rotation():
+    from .fractional_systems import FractionalSystem
+    x, u, v = sp.symbols("x u v")
+    S = FractionalSystem([x], t, [u, v], sp.Symbol("alpha", positive=True))
+    S.set_rhs([-S.jet.d(v, x, x), S.jet.d(u, x, x)])
+    return (0, 0, v, -u) in S.symmetries()[0]
+
+
 CASES = [
     Case("y'' = 0: point symmetries", 4, lambda: _ode_dim(sp.Integer(0), 2), 8,
          "Olver (1986), Ch. 2: sl(3)"),
@@ -326,6 +410,28 @@ CASES = [
          (2, True, False), "Book, Chapter 19"),
     Case("time-fractional diffusion: conservation laws, exact check", 20,
          _fractional_diffusion_laws, (6, True), "Lukashchuk (2015); Book, Chapter 20"),
+    Case("fractional Kepler: rotation, angular momentum at alpha = 1", 21,
+         _fractional_kepler_noether,
+         ([(-sp.Symbol("q2"), sp.Symbol("q1"))],
+          sp.Symbol("q1") * sp.Symbol("q2_t") - sp.Symbol("q1_t") * sp.Symbol("q2")),
+         "Frederico & Torres (2007); Book, Chapter 21"),
+    Case("fractional Burgers: invariant solution c x t^-alpha", 22,
+         _fractional_burgers_invariant_solution, True,
+         "Buckwar & Luchko (1998); Book, Chapter 22"),
+    Case("D^alpha u = u^((1+alpha)/(1-alpha)): RL 2 symmetries, Caputo 1", 23,
+         _caputo_loses_projective, (2, 1), "Book, Chapter 23"),
+    Case("fractional phi(x, t) law with the J term (diffusion)", 20,
+         _fractional_phi_t_law, True, "Lukashchuk (2015); Book, Chapter 20"),
+    Case("fractional free particle: time scaling, alpha = 1 limit", 21,
+         _fractional_free_particle_scaling,
+         sp.Symbol("q") * sp.Symbol("q_t") / 2 - t * sp.Symbol("q_t")**2 / 2, "Book, Chapter 21"),
+    Case("D^alpha u = (u^sigma u_x)_x: sigma = -4/3 adds x^2 d_x - 3xu d_u", 24,
+         _fractional_classification_minus_four_thirds,
+         [(sp.Symbol("x")**2, 0, -3 * sp.Symbol("u") * sp.Symbol("x"))], "Book, Chapter 24"),
+    Case("L1 scheme: order 2 - alpha on a smooth solution", 25, _l1_order, True,
+         "Book, Chapter 25"),
+    Case("fractional system u, v: rotation v d_u - u d_v", 26,
+         _fractional_system_rotation, True, "Book, Chapter 26"),
 ]
 
 

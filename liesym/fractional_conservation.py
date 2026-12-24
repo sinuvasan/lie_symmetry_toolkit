@@ -36,8 +36,28 @@ phi does not depend on t,
     D_t C^t + Div_x C^x = phi l_F[W] - W F*[phi] ,
 
 which vanishes on solutions (W is a symmetry: l_F[W] = 0 there; phi solves
-the adjoint equation). For phi depending on t Lukashchuk's C^t has an extra
-double-integral term J(W, D_t phi); that case is not implemented.
+the adjoint equation).
+
+phi depending on t (Chapter 20, second part)
+--------------------------------------------
+cD_{T-}^alpha maps (T - t)^(j alpha) to Gamma(j alpha + 1)/Gamma((j-1) alpha + 1)
+(T - t)^((j-1) alpha), so phi = sum_{j<=m} phi_j(x) (T - t)^(j alpha) turns the
+adjoint condition into equations for the phi_j(x) (`adjoint_substitutions(eq,
+levels=m)`). The conserved density then gains the double integral
+
+    J(f, g) = 1/Gamma(1-alpha) int_0^t int_t^T f(s) g(r) (r - s)^(-alpha) dr ds,
+    C^t = phi D_t^(alpha-1) W + J(W, D_t phi),
+
+with D_t J(f, g) = f I_{T-}^(1-alpha) g - g I_{0+}^(1-alpha) f, and
+cD_{T-}^alpha phi = -I_{T-}^(1-alpha) D_t phi; so again
+D_t C^t + Div_x C^x = phi l_F[W] - W F*[phi]. 0 < alpha < 1.
+
+Caputo equations
+----------------
+For cD_t^alpha u = G and phi(x): C^t = phi D_t^(alpha-1)(W - W|_{t=0}), whose
+t-derivative is phi cD_t^alpha W; the spatial part is unchanged, and
+D_t C^t + Div_x C^x = phi (cD_t^alpha W - l_G[W]) + W E_u(phi G) = 0 on
+solutions. (phi depending on t is not implemented for Caputo.)
 
 C^t is returned with an unevaluated `FracD(W, alpha - 1)`. `check_on_solution`
 evaluates everything on an explicit solution (sums of powers of t) and
@@ -47,7 +67,7 @@ import sympy as sp
 from sympy.core.function import AppliedUndef
 
 from .conservation_laws import _substitute_v
-from .fractional import _is_zero, rl_derivative
+from .fractional import _is_zero, caputo_derivative, rl_derivative
 from .noether import _jet_symbols, divergence, euler_operator, invert_divergence, total_derivative_J
 from .pde import Jet
 from .solve_determining import solve_determining_equations
@@ -65,6 +85,60 @@ class FracD(sp.Function):
         return "D_t^(%s)[%s]" % (printer._print(self.args[1]), printer._print(self.args[0]))
 
 
+class AtZero(sp.Function):
+    """Unevaluated value of expr at t = 0 (W(x, 0) for Caputo laws)."""
+    nargs = 1
+
+    def _sympystr(self, printer):
+        return "[%s]_(t=0)" % printer._print(self.args[0])
+
+    def _latex(self, printer):
+        return r"\left.%s\right|_{t=0}" % printer._print(self.args[0])
+
+
+class JTerm(sp.Function):
+    """Unevaluated J(f, g) = 1/Gamma(1-alpha) int_0^t int_t^T f(s) g(r) (r-s)^-alpha dr ds."""
+    nargs = 2
+
+    def _sympystr(self, printer):
+        return "J[%s, %s]" % tuple(printer._print(a) for a in self.args)
+
+    def _latex(self, printer):
+        return r"J\left(%s,\ %s\right)" % tuple(printer._print(a) for a in self.args)
+
+
+def right_integral(g, t, T, beta):
+    """I_{T-}^beta g for g a sum of c (T - t)^gamma (c free of t):
+    Gamma(gamma + 1)/Gamma(gamma + 1 + beta) (T - t)^(gamma + beta)."""
+    from .fractional import _t_exponent
+    sv = sp.Dummy("s", positive=True)
+    g = sp.expand(sp.sympify(g).subs(t, T - sv))
+    out = sp.Integer(0)
+    for term in sp.Add.make_args(g):
+        if term == 0:
+            continue
+        c, rest = term.as_independent(sv, as_Add=False)
+        gam = _t_exponent(rest, sv)
+        if gam is None:
+            raise NotImplementedError(f"I_(T-) of {term}")
+        out += c * sp.gamma(gam + 1) / sp.gamma(gam + 1 + beta) * sv**(gam + beta)
+    return sp.expand(out.subs(sv, T - t))
+
+
+def right_caputo(g, t, T, alpha):
+    """cD_{T-}^alpha g = -I_{T-}^(1-alpha) D_t g (0 < alpha < 1)."""
+    return sp.expand(-right_integral(sp.diff(g, t), t, T, 1 - alpha))
+
+
+def J_numeric(f, g, t0, T, alpha, dps=20):
+    """J(f, g)(t0) by double quadrature (f, g Python callables), for tests."""
+    import mpmath as mp
+    mp.mp.dps = dps
+    al = mp.mpf(alpha)
+    inner = lambda s_: mp.quad(lambda r: g(r) * (r - s_)**(-al), [t0, T])
+    return mp.quad(lambda s_: f(s_) * inner(s_), [0, t0]) / mp.gamma(1 - al)
+
+
 def _spatial_jet(eq, extra):
     J = Jet(list(eq.space), [eq.u, extra])
     for s in eq.rhs.free_symbols:
@@ -74,23 +148,40 @@ def _spatial_jet(eq, extra):
     return J
 
 
+def _is_caputo(eq):
+    return getattr(eq, "derivative", "RL") == "caputo"
+
+
+def _riemann_liouville_only(eq):
+    if _is_caputo(eq):
+        raise NotImplementedError("this is implemented for Riemann-Liouville only")
+
+
 def adjoint_equation(eq):
     """
     F*[u, v] = cD_{T-}^alpha v - E_u(v G) for eq: D_t^alpha u = G. Returns
     (Fstar, v, cDv) where cDv is a placeholder symbol for cD_{T-}^alpha v.
     """
+    _riemann_liouville_only(eq)
     v = sp.Symbol("v")
     cDv = sp.Symbol("cD_T^alpha(v)")
     J2 = _spatial_jet(eq, v)
     return sp.expand(cDv - euler_operator(J2, v * eq.rhs, 0)), v, cDv
 
 
-def adjoint_substitutions(eq):
+def adjoint_substitutions(eq, levels=0, T=None):
     """
     phi(x) (independent of u and t) with E_u(phi G) = 0 identically, so
     that v = phi solves the adjoint equation. Returns (basis, infinite)
     like conservation_laws.multipliers.
+
+    levels = m > 0: phi = sum_{j=0}^m phi_j(x) (T - t)^(j alpha), solving
+    cD_{T-}^alpha phi = E_u(phi G) identically in u (Riemann-Liouville
+    equations, 0 < alpha < 1). The basis then contains only the phi that
+    really depend on t.
     """
+    if levels:
+        return _adjoint_substitutions_t(eq, levels, T or sp.Symbol("T", positive=True))
     v = sp.Symbol("v")
     J2 = _spatial_jet(eq, v)
     X = list(eq.space)
@@ -124,6 +215,39 @@ def adjoint_substitutions(eq):
     return basis, infinite
 
 
+def _adjoint_substitutions_t(eq, m, T):
+    _riemann_liouville_only(eq)
+    al, t = eq.alpha, eq.t
+    X = list(eq.space)
+    S = sp.Dummy("S")                                    # S = (T - t)^alpha
+    phis = [sp.Function(f"phi{j}")(*X) for j in range(m + 1)]
+    v = sp.Symbol("v")
+    J2 = _spatial_jet(eq, v)
+    # cD_{T-}^alpha S^j = Gamma(j alpha + 1)/Gamma((j-1) alpha + 1) S^(j-1)
+    lhs = sum(sp.gamma(j * al + 1) / sp.gamma((j - 1) * al + 1) * phis[j] * S**(j - 1)
+              for j in range(1, m + 1))
+    rhs = sum(_substitute_v(J2, euler_operator(J2, v * eq.rhs, 0), phis[j]) * S**j
+              for j in range(m + 1))
+    expr = sp.expand(sp.numer(sp.together(sp.expand(lhs - rhs))))
+    jets = _jet_symbols(eq.jet, expr)
+    groups = {}
+    for term in sp.Add.make_args(expr):
+        c, mono = sp.powsimp(term).as_independent(*jets, S, eq.t, as_Add=False)
+        groups[mono] = groups.get(mono, 0) + c
+    eqs = [sp.expand(c) for c in groups.values() if sp.expand(c) != 0]
+    sol, constants, remaining = solve_determining_equations(eqs, phis, X)
+    if any(sol.get(f, f).has(f.func) for f in phis) or remaining:
+        raise RuntimeError("could not solve the adjoint conditions for phi")
+    phi = sp.expand(sum(sol[phis[j]] * (T - t)**(j * al) for j in range(m + 1)))
+    basis = []
+    for c in constants:
+        g = sp.expand(sp.diff(phi, c))
+        if g != 0 and g.has(t):
+            basis.append(sp.expand(g / sp.factor_terms(g).as_coeff_Mul()[0]))
+    basis.sort(key=lambda g: (sp.count_ops(g), str(g)))
+    return basis, None
+
+
 def _full_jet(eq):
     """Jet in (x..., t) for characteristics containing u_t."""
     return Jet(list(eq.space) + [eq.t], [eq.u])
@@ -149,8 +273,10 @@ def conserved_vector(eq, generator, phi):
     """
     phi = sp.sympify(phi)
     X, t = list(eq.space), eq.t
-    if phi.has(t) or phi.has(eq.u):
-        raise NotImplementedError("phi must depend on x only")
+    if phi.has(eq.u):
+        raise NotImplementedError("phi must not depend on u")
+    if phi.has(t) and _is_caputo(eq):
+        raise NotImplementedError("phi depending on t: Riemann-Liouville equations only")
     if not eq.is_symmetry(generator):
         raise ValueError(f"{generator} is not a symmetry")
     if eq.rhs is None:
@@ -158,7 +284,15 @@ def conserved_vector(eq, generator, phi):
     # the adjoint condition
     v = sp.Symbol("v")
     J2 = _spatial_jet(eq, v)
-    if not _is_zero(_substitute_v(J2, euler_operator(J2, v * eq.rhs, 0), phi)):
+    Eu = _substitute_v(J2, euler_operator(J2, v * eq.rhs, 0), phi)
+    T = None
+    if phi.has(t):
+        Ts = [s_ for s_ in phi.free_symbols if s_.name == "T"]
+        if len(Ts) != 1:
+            raise ValueError("phi depending on t must be written with a symbol T")
+        T = Ts[0]
+        Eu = sp.expand(Eu - right_caputo(phi, t, T, eq.alpha))
+    if not _is_zero(Eu):
         raise ValueError(f"phi = {phi} does not solve the adjoint equation")
     # Lagrange identity with a generic w in place of W
     w = sp.Symbol("w")
@@ -179,17 +313,25 @@ def conserved_vector(eq, generator, phi):
         if a == 1:
             subs[s] = total_derivative_J(Jf, W, tuple(J) + (0,))
     Cx = [sp.powsimp(sp.expand(-k.subs(subs, simultaneous=True))) for k in K]
-    Ct = phi * FracD(W, eq.alpha - 1)
-    return {"Ct": Ct, "Cx": Cx, "W": W, "phi": phi, "generator": tuple(generator)}
+    if _is_caputo(eq):
+        Ct = phi * FracD(W - AtZero(W), eq.alpha - 1)
+    else:
+        Ct = phi * FracD(W, eq.alpha - 1)
+        if T is not None:
+            Ct = Ct + JTerm(W, sp.diff(phi, t))
+    return {"Ct": Ct, "Cx": Cx, "W": W, "phi": phi, "generator": tuple(generator), "T": T}
 
 
-def conservation_laws(eq):
+def conservation_laws(eq, levels=0):
     """
     All conserved vectors from the symmetry basis of eq and the basis of
-    adjoint substitutions phi(x). Laws with C = 0 are dropped.
+    adjoint substitutions phi(x) (and, with levels > 0, the phi depending on
+    t). Laws with C = 0 are dropped.
     """
     basis, _ = eq.symmetries()
     phis, _ = adjoint_substitutions(eq)
+    if levels:
+        phis = phis + adjoint_substitutions(eq, levels)[0]
     out = []
     for phi in phis:
         for g in basis:
@@ -224,8 +366,17 @@ def check_on_solution(eq, law, solution):
             subs[s] = d
         return expr.subs(subs, simultaneous=True)
 
-    if not _is_zero(rl_derivative(sol, t, eq.alpha) - on_sol(eq.rhs)):
+    D = caputo_derivative if _is_caputo(eq) else rl_derivative
+    if not _is_zero(D(sol, t, eq.alpha) - on_sol(eq.rhs)):
         raise ValueError("the given u does not solve the equation")
-    Ct = law["Ct"].replace(FracD, lambda f, o: rl_derivative(on_sol(f), t, o))
-    total = sp.diff(Ct, t) + sum(sp.diff(on_sol(c), xv) for c, xv in zip(law["Cx"], X))
+    Ct = law["Ct"].replace(AtZero, lambda f: on_sol(f).subs(t, 0))
+    # D_t J(f, g) = f I_{T-}^(1-alpha) g - g I_{0+}^(1-alpha) f
+    dJ = sp.Integer(0)
+    for j in Ct.atoms(JTerm):
+        f, g = on_sol(j.args[0]), j.args[1]
+        dJ += f * right_integral(g, t, law["T"], 1 - eq.alpha) \
+            - g * rl_derivative(f, t, eq.alpha - 1)
+    Ct = Ct.subs({j: 0 for j in Ct.atoms(JTerm)})
+    Ct = Ct.replace(FracD, lambda f, o: rl_derivative(on_sol(f), t, o))
+    total = sp.diff(Ct, t) + dJ + sum(sp.diff(on_sol(c), xv) for c, xv in zip(law["Cx"], X))
     return _is_zero(sp.expand(total))

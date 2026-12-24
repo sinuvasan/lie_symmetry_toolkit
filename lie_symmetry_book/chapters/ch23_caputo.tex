@@ -1,0 +1,110 @@
+\chapter{Caputo derivatives}
+\label{ch:caputo}
+
+Most applied papers write time-fractional equations with the \emph{Caputo}
+derivative, because its initial conditions are the ordinary ones. For
+$0 < \alpha < 1$ it is
+\[
+  {}^cD_t^\alpha f = D_t^\alpha\big(f - f(0)\big) = D_t^\alpha f - \frac{f(0)\,t^{-\alpha}}{\Gamma(1 - \alpha)} .
+\]
+On powers: ${}^cD_t^\alpha 1 = 0$ and ${}^cD_t^\alpha t^\beta = D_t^\alpha t^\beta$ for $\beta > 0$; for $\beta < 0$ it is
+not defined. So the kernel is the constants, not $t^{\alpha - 1}$.
+
+Code: \code{FractionalEquation(..., derivative="caputo")} in
+\code{liesym/fractional.py}; notebook \code{22}.
+
+\section{The prolongation}
+
+For $X = \xi(x)\partial_x + \tau(t)\partial_t + (a u + b)\partial_u$ with $\tau(0) = 0$, the coefficient of
+the derivative in the prolonged generator is, as in
+Chapter~\ref{ch:fractional}, ${}^cD_t^\alpha Q + \xi D_x({}^cD_t^\alpha u) + \tau D_t({}^cD_t^\alpha u)$ with
+$Q = \eta - \xi u_x - \tau u_t$. Write $u_0(x) = u(x, 0)$ and replace each Caputo
+derivative by the Riemann--Liouville one minus the $f(0)$ term. Using
+$Q(x, 0) = a(x, 0)u_0 + b(x, 0) - \xi u_0'$ (as $\tau(0) = 0$), the $\xi u_0'$ terms cancel and
+\[
+  {}^c\eta^\alpha = \eta^\alpha_{RL}
+  - \frac{t^{-\alpha}}{\Gamma(1 - \alpha)}\Big[\big(a(x, 0) - \alpha\tfrac{\tau(t)}{t}\big)u_0 + b(x, 0)\Big].
+\]
+Now insert the Riemann--Liouville result of Chapter~\ref{ch:fractional},
+$\eta^\alpha_{RL} = D_t^\alpha b + (a - \alpha\tau')D_t^\alpha u$ (the series having vanished), and
+$D_t^\alpha u = {}^cD_t^\alpha u + u_0t^{-\alpha}/\Gamma(1-\alpha)$. With $\tau = \mu t + \nu t^2$ and
+$a_t = \frac{\alpha - 1}{2}\tau''$ the $u_0$ terms collect to
+\[
+  {}^c\eta^\alpha = {}^cD_t^\alpha b + (a - \alpha\tau')\,{}^cD_t^\alpha u - \nu\,\frac{t^{1-\alpha}}{\Gamma(1 - \alpha)}\,u_0(x).
+\]
+The initial value $u_0(x)$ is not determined by the jet at $(x, t)$, so its
+coefficient must vanish:
+\[
+  \tau'' = 0 .
+\]
+Everything else is unchanged, with $B$ now standing for ${}^cD_t^\alpha b$. The
+formula above is derived here; the tests check it on explicit functions
+$u = 1 + t^{7/3}$ and $u = 2 + 3t + t^{7/3}$ for three choices of $(\mu, \nu)$.
+
+\section{What changes}
+
+\paragraph{The projective symmetry.} For $D_t^\alpha u = u^p$ with
+$p = \frac{1 + \alpha}{1 - \alpha}$ the Riemann--Liouville equation has
+$t^2\partial_t + (\alpha - 1)tu\,\partial_u$: with $\xi = 0$, $\tau = t^2$, $a = (\alpha - 1)t$ the
+condition $(a - 2\alpha t)u^p = a u\cdot pu^{p-1}$ reduces to $-(1 + \alpha) = (\alpha - 1)p$. The
+Caputo equation does not have it ($\tau'' \ne 0$); both keep the scaling.
+
+\paragraph{The kernel.} For $D_t^\alpha u = u_{xx}$ both versions have $\partial_x$,
+$x\partial_x + \frac{2t}{\alpha}\partial_t$, $u\partial_u$ and the infinite family $b\,\partial_u$ with $D b = b_{xx}$. But
+\begin{center}
+\begin{tabular}{lcc}
+  & Riemann--Liouville & Caputo \\ \hline
+  $\partial_u$, $x\partial_u$ & no & yes \\
+  $t^{\alpha-1}\partial_u$, $xt^{\alpha-1}\partial_u$ & yes & no (not defined)
+\end{tabular}
+\end{center}
+and $u = x^2 + \frac{2t^\alpha}{\Gamma(\alpha + 1)}$ solves the Caputo equation but not the
+Riemann--Liouville one.
+
+\paragraph{Nothing else.} For KdV, Burgers and nonlinear diffusion the two
+derivatives give the same symmetries: none of them has a $t^2$ part or a
+$b$ part.
+
+\section{Orders between one and two}
+
+For $1 < \alpha < 2$ the Caputo derivative subtracts the first two Taylor terms,
+${}^cD_t^\alpha f = D_t^\alpha\big(f - f(0) - f'(0)\,t\big)$: it kills $1$ and $t$, agrees with the
+Riemann--Liouville derivative on $t^\beta$ with $\beta > 1$, and is not defined
+otherwise. Repeating the computation above with $u_1(x) = u_t(x, 0)$, the $u_0$ terms
+cancel, but $u_1$ remains:
+\[
+  {}^c\eta^\alpha = {}^cD_t^\alpha b + (a - \alpha\tau')\,{}^cD_t^\alpha u - 2\nu\,\frac{t^{2-\alpha}}{\Gamma(2 - \alpha)}\,u_1(x).
+\]
+So again $\tau'' = 0$. The tests check this formula on $u = 1 + 2t + t^{7/3}$ for
+$\alpha = \frac32$ and $\frac75$ and three choices of $(\mu, \nu)$. For the diffusion-wave equation
+${}^cD_t^\alpha u = u_{xx}$ the kernel symmetries are now $\partial_u$, $t\partial_u$, $x\partial_u$, $xt\partial_u$ (for the
+Riemann--Liouville derivative they would be $t^{\alpha-1}\partial_u$ and $t^{\alpha-2}\partial_u$). The order of
+the derivative is taken from a numeric $\alpha$; for a symbolic $\alpha$ pass
+\code{caputo\_n=2}.
+
+\section{How the code does it}
+
+\begin{lstlisting}
+eq = FractionalEquation([x], t, u, alpha, derivative="caputo")
+eq.set_rhs(eq.jet.d(u, x, x))
+eq.symmetries()
+eq.is_symmetry((0, 0, 1))          # True (False for "RL")
+caputo_derivative(t**2 + 5, t, alpha)
+\end{lstlisting}
+
+\paragraph{Limits.} $0 < \alpha < 2$. Similarity reductions
+(Chapter~\ref{ch:fractionalinv}) and conservation laws
+(Chapter~\ref{ch:fractionalcl}) accept Caputo equations with
+$0 < \alpha < 1$; invariant solutions singular at $t = 0$, such as $x\,t^{-\alpha}$, are
+excluded, because the Caputo derivative is not defined for them.
+
+\begin{exercise}
+Show that $D_t^\alpha u = u^p$ has the projective symmetry only for
+$p = \frac{1 + \alpha}{1 - \alpha}$.
+\end{exercise}
+
+\begin{exercise}
+Find all $b(x)$ (independent of $t$) such that $b\,\partial_u$ is a symmetry of the
+Caputo equation ${}^cD_t^\alpha u = u_{xx} + u$, and compare with the
+Riemann--Liouville version.
+\end{exercise}
