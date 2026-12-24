@@ -213,7 +213,7 @@ To stop the server when you're done, go back to the Terminal window and press
   heat; the Appell inversion; Hydon's method for KdV (one discrete symmetry);
   approximate symmetries of perturbed heat equations and KdV–Burgers.
 - **Module 16 (packaging, docs, validation library): done.**
-  `pyproject.toml` (package `liesym` 1.0.0, needs only SymPy; `pip install -e .`),
+  `pyproject.toml` (package `liesym` 1.0.0, needs SymPy and NumPy; `pip install -e .`),
   top-level exports in `liesym/__init__.py`, `docs/API.md` generated from
   the docstrings by `tools/make_api_docs.py`, and `liesym/validation.py`: 18
   known results from the literature, at least one per module, run by the

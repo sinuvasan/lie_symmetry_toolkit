@@ -8,11 +8,11 @@ version = "1.0.0"
 description = "Lie symmetry analysis of differential equations with SymPy"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["sympy>=1.12"]
+dependencies = ["sympy>=1.12", "numpy"]
 
 [project.optional-dependencies]
 test = ["pytest"]
-notebooks = ["jupyter", "ipykernel", "numpy", "matplotlib"]
+notebooks = ["jupyter", "ipykernel", "matplotlib"]
 
 [tool.setuptools]
 packages = ["liesym"]
